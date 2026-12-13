@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from poe2_helper.config import load_config, save_config
+from poe2_helper.ui.affix_tab import AffixTab
 from poe2_helper.ui.campaign_tab import CampaignTab
 from poe2_helper.ui.filter_tab import FilterTab
 from poe2_helper.win32_overlay import HotkeyManager
@@ -20,14 +21,15 @@ class Poe2HelperApp(tk.Tk):
         client_log_override: Path | None = None,
     ) -> None:
         super().__init__()
-        self.title("PoE2 輔助工具 — 過濾器管理 & 跑章自動小抄")
-        self.minsize(680, 500)
+        self.title("PoE2 輔助工具 — 過濾器 / 跑章小抄 / 詞綴快篩")
+        self.minsize(720, 560)
         self.resizable(True, True)
 
         self._data_dir = data_dir
         self._config_path = data_dir / "config.json"
         self._cache_dir = data_dir / "cache"
         self._progress_path = data_dir / "campaign_progress.json"
+        self._affix_settings_path = data_dir / "affix_settings.json"
         self._cfg = load_config(self._config_path)
         self._hotkey_queue: queue.Queue = queue.Queue()
         self._hotkey_after_id: str | None = None
@@ -60,6 +62,15 @@ class Poe2HelperApp(tk.Tk):
         )
         self.notebook.add(self.campaign_tab, text="跑章小抄")
 
+        self.affix_tab = AffixTab(
+            self.notebook,
+            cfg=self._cfg,
+            settings_path=self._affix_settings_path,
+            on_save_config=self.save_all_config,
+            start_polling=auto_check,
+        )
+        self.notebook.add(self.affix_tab, text="詞綴快篩")
+
         self._hotkeys = HotkeyManager(
             on_toggle_visible=lambda: self._hotkey_queue.put("toggle_visible"),
             on_toggle_click_through=lambda: self._hotkey_queue.put("toggle_lock"),
@@ -89,6 +100,7 @@ class Poe2HelperApp(tk.Tk):
     def save_all_config(self, filter_cfg=None) -> None:
         cfg = filter_cfg if filter_cfg is not None else self.filter_tab.get_current_config()
         cfg = self.campaign_tab.apply_to_config(cfg)
+        cfg = self.affix_tab.apply_to_config(cfg)
         save_config(self._config_path, cfg)
 
     def _on_close(self) -> None:
