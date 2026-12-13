@@ -29,6 +29,22 @@ class TestCampaignData(unittest.TestCase):
         self.assertIn("G3_16", zones)
         self.assertIn("G4_town", zones)
 
+        # Verify exact Act 3 & Act 4 Client.txt area_id alignment
+        self.assertEqual(zones["G3_2_2"].name_en, "The Matlan Waterways")
+        self.assertEqual(zones["G3_6_2"].name_en, "Jiquani's Sanctum")
+        self.assertEqual(zones["G4_1_1"].name_en, "Isle of Kin")
+        self.assertTrue(bool(zones["G4_1_1"].reward_id))
+        self.assertEqual(zones["G4_1_2"].name_en, "Volcanic Warrens")
+        self.assertEqual(zones["G4_2_1"].name_en, "Kedge Bay")
+        self.assertEqual(zones["G4_2_2"].name_en, "Journey's End")
+        self.assertEqual(zones["G4_3_1"].name_en, "Whakapanu Island")
+        self.assertEqual(zones["G4_3_2"].name_en, "Singing Caverns")
+        self.assertEqual(zones["G4_4_1"].name_en, "Eye of Hinekora")
+        self.assertEqual(zones["G4_5_1"].name_en, "Abandoned Prison")
+        self.assertEqual(zones["G4_8a"].name_en, "Arastas")
+        self.assertEqual(zones["G4_11_1b"].name_en, "Ngakanu")
+        self.assertEqual(zones["G4_13"].name_en, "Plunder's Point")
+
         hunting = zones["G1_11"]
         self.assertIsInstance(hunting, ZoneInfo)
         self.assertEqual(hunting.act, 1)
@@ -51,6 +67,8 @@ class TestCampaignData(unittest.TestCase):
             bad = Path(td) / "bad.json"
             bad.write_text("{broken", encoding="utf-8")
             self.assertEqual(load_campaign_zones(bad), {})
+            bad.write_bytes(b"\xff\xfe\x00\x80")
+            self.assertEqual(load_campaign_zones(bad), {})
 
     def test_progress_round_trip_and_corrupt_fallback(self):
         with tempfile.TemporaryDirectory() as td:
@@ -61,6 +79,9 @@ class TestCampaignData(unittest.TestCase):
             self.assertEqual(load_progress(p), {"a1_clearfell_cold", "a1_freythorn_spirit"})
 
             p.write_text("not json!", encoding="utf-8")
+            self.assertEqual(load_progress(p), set())
+
+            p.write_bytes(b"\xff\xfe\x80")
             self.assertEqual(load_progress(p), set())
 
             p.write_text(json.dumps({"completed": "not-a-list"}), encoding="utf-8")

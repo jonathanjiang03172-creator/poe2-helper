@@ -71,6 +71,37 @@ class TestLogWatcher(unittest.TestCase):
             ev = watcher.poll()
             self.assertEqual(ev.area_id, "G1_2")
 
+    def test_watcher_handles_split_lines_invalid_utf8_large_tail_and_oserror(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as td:
+            log_file = Path(td) / "Client.txt"
+            # > 512 KB file with valid zone event near the tail
+            filler = ("2026/12/13 10:00:00 [INFO Client 1] noise line\n" * 13000).encode("utf-8")
+            tail = (
+                b"\xff\xfe invalid utf8 prefix\n"
+                b'2026/12/13 12:00:00 1 [DEBUG Client 1] Generating level 5 area "G1_5" with seed 1\n'
+            )
+            log_file.write_bytes(filler + tail)
+
+            watcher = ClientLogWatcher(log_file)
+            ev = watcher.poll()
+            self.assertEqual(ev.area_id, "G1_5")
+
+            # Split incomplete line across two polls
+            with log_file.open("ab") as f:
+                f.write(b'2026/12/13 12:05:00 2 [DEBUG Client 1] Generating level 7 area "G1_7"')
+            self.assertIsNone(watcher.poll())
+
+            with log_file.open("ab") as f:
+                f.write(b" with seed 42\n")
+            ev2 = watcher.poll()
+            self.assertEqual(ev2.area_id, "G1_7")
+
+            # Transient OSError (locked file) returns None without crashing
+            with patch.object(Path, "stat", side_effect=OSError("locked")):
+                self.assertIsNone(watcher.poll())
+
 
 if __name__ == "__main__":
     unittest.main()

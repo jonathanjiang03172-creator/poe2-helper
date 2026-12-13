@@ -17,6 +17,29 @@ _HOTKEY_TOGGLE_VISIBLE = 1
 _HOTKEY_TOGGLE_LOCK = 2
 
 
+SM_XVIRTUALSCREEN = 76
+SM_YVIRTUALSCREEN = 77
+SM_CXVIRTUALSCREEN = 78
+SM_CYVIRTUALSCREEN = 79
+
+
+def get_virtual_screen_bounds(fallback_w: int, fallback_h: int) -> tuple[int, int, int, int]:
+    """Return (origin_x, origin_y, width, height) of the Windows virtual desktop."""
+    if sys.platform != "win32":
+        return 0, 0, fallback_w, fallback_h
+    try:
+        user32 = ctypes.windll.user32
+        vx = int(user32.GetSystemMetrics(SM_XVIRTUALSCREEN))
+        vy = int(user32.GetSystemMetrics(SM_YVIRTUALSCREEN))
+        vw = int(user32.GetSystemMetrics(SM_CXVIRTUALSCREEN))
+        vh = int(user32.GetSystemMetrics(SM_CYVIRTUALSCREEN))
+        if vw > 0 and vh > 0:
+            return vx, vy, vw, vh
+    except Exception:
+        pass
+    return 0, 0, fallback_w, fallback_h
+
+
 def clamp_overlay_position(
     x: int,
     y: int,
@@ -25,13 +48,17 @@ def clamp_overlay_position(
     screen_w: int,
     screen_h: int,
     margin: int = 20,
+    origin_x: int = 0,
+    origin_y: int = 0,
+    primary_w: int | None = None,
 ) -> tuple[int, int]:
-    max_x = max(0, screen_w - width)
-    max_y = max(0, screen_h - height)
+    max_x = max(origin_x, origin_x + screen_w - width)
+    max_y = max(origin_y, origin_y + screen_h - height)
     if x == -1:
-        x = max(0, screen_w - width - margin)
-    x = max(0, min(x, max_x))
-    y = max(0, min(y, max_y))
+        anchor_w = primary_w if primary_w is not None else screen_w
+        x = max(0, anchor_w - width - margin)
+    x = max(origin_x, min(x, max_x))
+    y = max(origin_y, min(y, max_y))
     return x, y
 
 

@@ -3,7 +3,11 @@ from typing import Callable
 
 from poe2_helper.campaign_data import ZoneInfo
 from poe2_helper.log_watcher import ZoneEvent
-from poe2_helper.win32_overlay import clamp_overlay_position, set_window_click_through
+from poe2_helper.win32_overlay import (
+    clamp_overlay_position,
+    get_virtual_screen_bounds,
+    set_window_click_through,
+)
 
 _BG = "#141820"
 _BORDER = "#334155"
@@ -47,6 +51,7 @@ class CampaignOverlay(tk.Toplevel):
         self.boss_var = tk.StringVar(value="")
         self.tip_var = tk.StringVar(value="進圖後會自動顯示該區域永久獎勵與找路提示。")
 
+        self.current_pos: tuple[int, int] = (x, y)
         self._build_ui()
         self.update_idletasks()
         self._apply_initial_geometry(x, y)
@@ -126,9 +131,13 @@ class CampaignOverlay(tk.Toplevel):
     def _apply_initial_geometry(self, x: int, y: int) -> None:
         w = max(_CARD_WIDTH, self.winfo_reqwidth())
         h = max(110, self.winfo_reqheight())
-        screen_w = self.winfo_screenwidth()
-        screen_h = self.winfo_screenheight()
-        cx, cy = clamp_overlay_position(x, y, width=w, height=h, screen_w=screen_w, screen_h=screen_h)
+        primary_w = self.winfo_screenwidth()
+        primary_h = self.winfo_screenheight()
+        vx, vy, vw, vh = get_virtual_screen_bounds(primary_w, primary_h)
+        cx, cy = clamp_overlay_position(
+            x, y, width=w, height=h, screen_w=vw, screen_h=vh, origin_x=vx, origin_y=vy, primary_w=primary_w
+        )
+        self.current_pos = (cx, cy)
         self.geometry(f"{_CARD_WIDTH}x{h}+{cx}+{cy}")
 
     def reset_position(self) -> tuple[int, int]:
@@ -137,6 +146,7 @@ class CampaignOverlay(tk.Toplevel):
         cx, cy = clamp_overlay_position(
             -1, 40, width=_CARD_WIDTH, height=h, screen_w=self.winfo_screenwidth(), screen_h=self.winfo_screenheight()
         )
+        self.current_pos = (cx, cy)
         self.geometry(f"+{cx}+{cy}")
         if self._on_position_changed:
             self._on_position_changed(cx, cy)
@@ -159,8 +169,9 @@ class CampaignOverlay(tk.Toplevel):
         if self._drag_origin is None:
             return
         self._drag_origin = None
+        self.current_pos = (self.winfo_x(), self.winfo_y())
         if self._on_position_changed:
-            self._on_position_changed(self.winfo_x(), self.winfo_y())
+            self._on_position_changed(*self.current_pos)
 
     def _apply_click_through_flag(self) -> None:
         if not self.winfo_exists():

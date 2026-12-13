@@ -28,7 +28,7 @@ def load_campaign_zones(path: Path) -> dict[str, ZoneInfo]:
         return {}
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return {}
     if not isinstance(raw, list):
         return {}
@@ -74,7 +74,7 @@ def load_progress(path: Path) -> set[str]:
         return set()
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return set()
     if not isinstance(raw, dict):
         return set()

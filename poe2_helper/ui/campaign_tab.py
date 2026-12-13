@@ -62,6 +62,8 @@ class CampaignTab(ttk.Frame):
             click_through=cfg.overlay_click_through,
             on_position_changed=self._on_overlay_moved,
         )
+        if cfg.overlay_x != -1:
+            self._overlay_pos = self.overlay.current_pos
 
         self._build_ui()
         self._rebuild_reward_list()

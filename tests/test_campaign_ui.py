@@ -78,6 +78,31 @@ class TestCampaignUI(unittest.TestCase):
                 del app
                 gc.collect()
 
+    def test_out_of_bounds_overlay_coords_are_clamped_and_healed_on_startup(self):
+        from poe2_helper.config import AppConfig, save_config
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            save_config(root / "config.json", AppConfig(overlay_x=99999, overlay_y=99999))
+            app = Poe2HelperApp(
+                data_dir=root,
+                auto_check=False,
+                enable_hotkeys=False,
+                client_log_override=root / "Client.txt",
+            )
+            try:
+                app.update_idletasks()
+                self.assertLess(app.campaign_tab._overlay_pos[0], 99999)
+                self.assertLess(app.campaign_tab._overlay_pos[1], 99999)
+                app.save_all_config()
+                reloaded = load_config(root / "config.json")
+                self.assertLess(reloaded.overlay_x, 99999)
+                self.assertLess(reloaded.overlay_y, 99999)
+            finally:
+                app.destroy()
+                del app
+                gc.collect()
+
 
 if __name__ == "__main__":
     unittest.main()
