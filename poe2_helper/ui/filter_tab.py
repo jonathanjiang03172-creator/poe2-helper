@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import queue
 import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
@@ -40,6 +41,8 @@ class FilterTab(ttk.Frame):
         self._cache_dir = cache_dir
         self._latest_version = ""
         self._busy = False
+        self._ui_queue: queue.Queue = queue.Queue()
+        self._drain_after_id: str | None = None
 
         self._class_ids = list(CLASS_PRESETS.keys())
         self._class_labels = [CLASS_PRESETS[cid]["label"] for cid in self._class_ids]
@@ -59,13 +62,14 @@ class FilterTab(ttk.Frame):
         self.output_dir_var = tk.StringVar(value=cfg.output_dir)
 
         _, cached_ver = get_cached_filter(strictness, self._cache_dir)
-        self.local_ver_var = tk.StringVar(value=cached_ver or cfg.cached_version or "尚未下載")
+        self.local_ver_var = tk.StringVar(value=cached_ver or "尚未下載")
         self.remote_ver_var = tk.StringVar(value="尚未檢查")
         self.status_var = tk.StringVar(value="就緒（套用後請在遊戲設定按「重新載入」）")
         self.defense_cb_text = tk.StringVar(value=DEFENSE_LABELS.get(preset["defense"], "防具高亮"))
 
         self._build_ui()
         self._rebuild_focus_radios(class_id, focus[0])
+        self._drain_after_id = self.after(30, self._drain_ui_queue)
 
         if auto_check:
             self.after(200, self.check_updates_async)
@@ -96,26 +100,26 @@ class FilterTab(ttk.Frame):
         profile_frame.columnconfigure(3, weight=1)
 
         ttk.Label(profile_frame, text="遊玩職業：").grid(row=0, column=0, sticky="w", pady=(0, 8))
-        class_cb = ttk.Combobox(
+        self.class_cb = ttk.Combobox(
             profile_frame,
             textvariable=self.class_label_var,
             values=self._class_labels,
             state="readonly",
             width=20,
         )
-        class_cb.grid(row=0, column=1, sticky="ew", padx=(0, 16), pady=(0, 8))
-        class_cb.bind("<<ComboboxSelected>>", self._on_class_changed)
+        self.class_cb.grid(row=0, column=1, sticky="ew", padx=(0, 16), pady=(0, 8))
+        self.class_cb.bind("<<ComboboxSelected>>", self._on_class_changed)
 
         ttk.Label(profile_frame, text="嚴格度：").grid(row=0, column=2, sticky="w", pady=(0, 8))
-        strict_cb = ttk.Combobox(
+        self.strict_cb = ttk.Combobox(
             profile_frame,
             textvariable=self.strictness_label_var,
             values=self._strictness_labels,
             state="readonly",
             width=26,
         )
-        strict_cb.grid(row=0, column=3, sticky="ew", pady=(0, 8))
-        strict_cb.bind("<<ComboboxSelected>>", self._on_strictness_changed)
+        self.strict_cb.grid(row=0, column=3, sticky="ew", pady=(0, 8))
+        self.strict_cb.bind("<<ComboboxSelected>>", self._on_strictness_changed)
 
         ttk.Label(profile_frame, text="武器高亮方向：").grid(row=1, column=0, sticky="nw", pady=(4, 0))
         self._focus_container = ttk.Frame(profile_frame)
@@ -125,25 +129,27 @@ class FilterTab(ttk.Frame):
             row=2, column=0, columnspan=4, sticky="ew", pady=6
         )
 
-        ttk.Checkbutton(
+        self.defense_cb = ttk.Checkbutton(
             profile_frame,
             textvariable=self.defense_cb_text,
             variable=self.highlight_defense_var,
-        ).grid(row=3, column=0, columnspan=4, sticky="w", pady=2)
+        )
+        self.defense_cb.grid(row=3, column=0, columnspan=4, sticky="w", pady=2)
 
-        ttk.Checkbutton(
+        self.boots_cb = ttk.Checkbutton(
             profile_frame,
             text="拓荒跑速鞋提示（AreaLevel <= 65 魔法／稀有鞋子黃框提醒）",
             variable=self.highlight_boots_var,
-        ).grid(row=4, column=0, columnspan=4, sticky="w", pady=2)
+        )
+        self.boots_cb.grid(row=4, column=0, columnspan=4, sticky="w", pady=2)
 
         # --- Output path ---
         out_frame = ttk.LabelFrame(self, text="輸出檔案位置", padding=10)
         out_frame.grid(row=2, column=0, sticky="ew", pady=(0, 12))
         out_frame.columnconfigure(0, weight=1)
 
-        out_entry = ttk.Entry(out_frame, textvariable=self.output_dir_var)
-        out_entry.grid(row=0, column=0, sticky="ew", padx=(0, 8))
+        self.out_entry = ttk.Entry(out_frame, textvariable=self.output_dir_var)
+        self.out_entry.grid(row=0, column=0, sticky="ew", padx=(0, 8))
         ttk.Button(out_frame, text="變更資料夾", command=self._browse_dir).grid(row=0, column=1, padx=(0, 6))
         ttk.Button(out_frame, text="開啟資料夾", command=self._open_dir).grid(row=0, column=2)
 
@@ -168,6 +174,32 @@ class FilterTab(ttk.Frame):
         ttk.Label(action_frame, textvariable=self.status_var, wraplength=420).grid(
             row=0, column=1, sticky="w", padx=(14, 0)
         )
+
+    def _drain_ui_queue(self) -> None:
+        self._drain_after_id = None
+        if not self.winfo_exists():
+            return
+        while True:
+            try:
+                fn = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            fn()
+        if self.winfo_exists():
+            self._drain_after_id = self.after(30, self._drain_ui_queue)
+
+    def destroy(self) -> None:
+        if self._drain_after_id is not None:
+            try:
+                self.after_cancel(self._drain_after_id)
+            except tk.TclError:
+                pass
+            self._drain_after_id = None
+        super().destroy()
+
+    def _post_ui(self, fn) -> None:
+        # Thread-safe: worker threads only push callables; never touch Tk directly.
+        self._ui_queue.put(fn)
 
     def _selected_class_id(self) -> str:
         lbl = self.class_label_var.get()
@@ -208,14 +240,21 @@ class FilterTab(ttk.Frame):
         self.local_ver_var.set(cached_ver or "尚未下載")
 
     def _browse_dir(self) -> None:
-        chosen = filedialog.askdirectory(initialdir=self.output_dir_var.get() or None)
+        chosen = filedialog.askdirectory(initialdir=self.output_dir_var.get().strip() or None)
         if chosen:
             self.output_dir_var.set(chosen)
 
     def _open_dir(self) -> None:
-        target = Path(self.output_dir_var.get())
-        target.mkdir(parents=True, exist_ok=True)
-        os.startfile(str(target))
+        raw = self.output_dir_var.get().strip()
+        if not raw:
+            self.status_var.set("請先輸入有效的輸出資料夾路徑")
+            return
+        target = Path(raw)
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+            os.startfile(str(target))
+        except OSError as exc:
+            self.status_var.set(f"無法開啟資料夾：{exc}")
 
     def get_current_config(self) -> AppConfig:
         ver = self.local_ver_var.get()
@@ -234,72 +273,103 @@ class FilterTab(ttk.Frame):
     def save_current_config(self) -> None:
         save_config(self._config_path, self.get_current_config())
 
-    def _safe_ui(self, fn) -> None:
-        if self.winfo_exists():
-            self.after(0, fn)
-
     def _set_busy(self, busy: bool, status: str | None = None) -> None:
         self._busy = busy
-        state = "disabled" if busy else "normal"
-        self.update_btn.configure(state=state)
-        self.apply_btn.configure(state=state)
+        btn_state = "disabled" if busy else "normal"
+        cb_state = "disabled" if busy else "readonly"
+        self.update_btn.configure(state=btn_state)
+        self.apply_btn.configure(state=btn_state)
+        self.class_cb.configure(state=cb_state)
+        self.strict_cb.configure(state=cb_state)
+        self.defense_cb.configure(state=btn_state)
+        self.boots_cb.configure(state=btn_state)
+        self.out_entry.configure(state=btn_state)
+        for child in self._focus_container.winfo_children():
+            child.configure(state=btn_state)
         if status is not None:
             self.status_var.set(status)
 
     def check_updates_async(self) -> None:
         def worker():
             ver = fetch_latest_version()
-            def finish():
-                if ver:
-                    self._latest_version = ver
-                    self.remote_ver_var.set(ver)
-                    local = self.local_ver_var.get()
-                    if local == "尚未下載":
-                        self.status_var.set(f"偵測到最新版 {ver}，按「套用並產生過濾器」即會自動下載")
-                    elif local != ver:
-                        self.status_var.set(f"有新版本 {ver} 可更新（目前本機為 {local}）")
+
+            def finish(latest_ver=ver):
+                if latest_ver:
+                    self._latest_version = latest_ver
+                    self.remote_ver_var.set(latest_ver)
+                    if not self._busy:
+                        local = self.local_ver_var.get()
+                        if local == "尚未下載":
+                            self.status_var.set(
+                                f"偵測到最新版 {latest_ver}，按「套用並產生過濾器」即會自動下載"
+                            )
+                        elif local != latest_ver:
+                            self.status_var.set(f"有新版本 {latest_ver} 可更新（目前本機為 {local}）")
                 else:
                     self.remote_ver_var.set("離線 / 無法連線")
-            self._safe_ui(finish)
+
+            self._post_ui(finish)
 
         threading.Thread(target=worker, daemon=True).start()
 
     def update_and_download_async(self) -> None:
         if self._busy:
             return
-        strictness = self._selected_strictness()
+        cfg = self.get_current_config()
+        strictness = cfg.strictness
         self._set_busy(True, f"正在從 GitHub 下載 NeverSink {strictness}...")
 
         def worker():
             try:
                 latest = fetch_latest_version()
                 _, downloaded_ver = download_strictness(strictness, self._cache_dir)
-                def ok():
-                    self._latest_version = latest or downloaded_ver
+                cfg.cached_version = downloaded_ver
+                save_config(self._config_path, cfg)
+
+                def ok(lat=latest, dver=downloaded_ver):
+                    self._latest_version = lat or dver
                     self.remote_ver_var.set(self._latest_version)
-                    self.local_ver_var.set(downloaded_ver)
-                    self.save_current_config()
-                    self._set_busy(False, f"底層已更新至 v{downloaded_ver}，可按「套用並產生過濾器」輸出")
-                self._safe_ui(ok)
+                    self.local_ver_var.set(dver)
+                    self._set_busy(False, f"底層已更新至 v{dver}，可按「套用並產生過濾器」輸出")
+
+                self._post_ui(ok)
             except Exception as exc:
-                self._safe_ui(lambda: self._set_busy(False, f"更新失敗：{exc}"))
+                err_msg = f"更新失敗：{exc}"
+                self._post_ui(lambda msg=err_msg: self._set_busy(False, msg))
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def apply_sync(self, force_download: bool = False) -> Path:
-        cfg = self.get_current_config()
+    def apply_from_config(self, cfg: AppConfig, force_download: bool = False) -> tuple[Path, str, bool]:
         if not cfg.output_dir:
             raise ValueError("輸出資料夾路徑不可為空")
 
-        base_text, ver = (None, "") if force_download else get_cached_filter(cfg.strictness, self._cache_dir)
+        used_offline_cache = False
+        base_text: str | None = None
+        ver = ""
+
+        if not force_download:
+            base_text, ver = get_cached_filter(cfg.strictness, self._cache_dir)
+
         if base_text is None:
-            path, ver = download_strictness(cfg.strictness, self._cache_dir)
-            base_text = path.read_text(encoding="utf-8")
+            try:
+                path, ver = download_strictness(cfg.strictness, self._cache_dir)
+                base_text = path.read_text(encoding="utf-8")
+            except Exception:
+                cached_text, cached_ver = get_cached_filter(cfg.strictness, self._cache_dir)
+                if cached_text is None:
+                    raise
+                base_text, ver = cached_text, cached_ver
+                used_offline_cache = True
 
         final_text = compose_filter(base_text, cfg, base_version=ver)
         written = write_active_filter(Path(cfg.output_dir), final_text)
         cfg.cached_version = ver
         save_config(self._config_path, cfg)
+        return written, ver, used_offline_cache
+
+    def apply_sync(self, force_download: bool = False) -> Path:
+        cfg = self.get_current_config()
+        written, _, _ = self.apply_from_config(cfg, force_download=force_download)
         return written
 
     def apply_async(self) -> None:
@@ -319,19 +389,24 @@ class FilterTab(ttk.Frame):
 
         def worker():
             try:
-                written = self.apply_sync(force_download=need_download)
-                _, new_ver = get_cached_filter(cfg.strictness, self._cache_dir)
-                def ok():
-                    if new_ver:
-                        self.local_ver_var.set(new_ver)
+                written, new_ver, used_offline_cache = self.apply_from_config(
+                    cfg, force_download=need_download
+                )
+
+                def ok(w=written, v=new_ver, offline=used_offline_cache):
+                    if v:
+                        self.local_ver_var.set(v)
                         if not self._latest_version:
-                            self.remote_ver_var.set(new_ver)
-                    self._set_busy(
-                        False,
-                        f"已產生 {written.name}（v{new_ver}）— 請回遊戲設定按「重新載入」",
-                    )
-                self._safe_ui(ok)
+                            self.remote_ver_var.set(v)
+                    if offline:
+                        status = f"離線改用本機快取 v{v}，已產生 {w.name} — 請回遊戲設定按「重新載入」"
+                    else:
+                        status = f"已產生 {w.name}（v{v}）— 請回遊戲設定按「重新載入」"
+                    self._set_busy(False, status)
+
+                self._post_ui(ok)
             except Exception as exc:
-                self._safe_ui(lambda: self._set_busy(False, f"產生失敗：{exc}"))
+                err_msg = f"產生失敗：{exc}"
+                self._post_ui(lambda m=err_msg: self._set_busy(False, m))
 
         threading.Thread(target=worker, daemon=True).start()

@@ -1,6 +1,9 @@
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from urllib.error import URLError
 
 from poe2_helper.app import Poe2HelperApp
 from poe2_helper.config import ACTIVE_FILTER_FILENAME
@@ -13,6 +16,16 @@ SAMPLE_FILTER = (
     "# TYPE:     0-SOFT\n"
     "Show\n\tClass == \"Stackable Currency\"\n\tSetFontSize 40\n"
 )
+
+
+def _pump_until(app: Poe2HelperApp, predicate, timeout: float = 3.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        app.update()
+        if predicate():
+            return
+        time.sleep(0.01)
+    app.update()
 
 
 class TestAppSmoke(unittest.TestCase):
@@ -49,6 +62,102 @@ class TestAppSmoke(unittest.TestCase):
                 self.assertIn('Class == "Daggers" "Traps"', text)
                 self.assertIn("NeverSink", text)
                 self.assertTrue((root / "config.json").exists())
+            finally:
+                app.destroy()
+
+    def test_apply_async_failure_unlocks_ui_and_shows_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            app = Poe2HelperApp(data_dir=root, auto_check=False)
+            cb_errors: list[tuple] = []
+            app.report_callback_exception = lambda et, ev, tb: cb_errors.append((et.__name__, str(ev)))
+            try:
+                app.filter_tab.output_dir_var.set(str(root / "out"))
+                with patch("poe2_helper.ui.filter_tab.download_strictness", side_effect=URLError("offline")):
+                    app.filter_tab.apply_async()
+                    _pump_until(app, lambda: not app.filter_tab._busy)
+
+                self.assertEqual(cb_errors, [])
+                self.assertFalse(app.filter_tab._busy)
+                self.assertEqual(str(app.filter_tab.apply_btn.cget("state")), "normal")
+                self.assertEqual(str(app.filter_tab.update_btn.cget("state")), "normal")
+                self.assertIn("產生失敗", app.filter_tab.status_var.get())
+            finally:
+                app.destroy()
+
+    def test_update_and_download_async_failure_unlocks_ui_and_shows_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            app = Poe2HelperApp(data_dir=root, auto_check=False)
+            cb_errors: list[tuple] = []
+            app.report_callback_exception = lambda et, ev, tb: cb_errors.append((et.__name__, str(ev)))
+            try:
+                with patch("poe2_helper.ui.filter_tab.fetch_latest_version", return_value=""), patch(
+                    "poe2_helper.ui.filter_tab.download_strictness", side_effect=URLError("offline")
+                ):
+                    app.filter_tab.update_and_download_async()
+                    _pump_until(app, lambda: not app.filter_tab._busy)
+
+                self.assertEqual(cb_errors, [])
+                self.assertFalse(app.filter_tab._busy)
+                self.assertEqual(str(app.filter_tab.update_btn.cget("state")), "normal")
+                self.assertIn("更新失敗", app.filter_tab.status_var.get())
+            finally:
+                app.destroy()
+
+    def test_apply_async_falls_back_to_local_cache_when_offline(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cache_dir = root / "cache"
+            out_dir = root / "poe2_out"
+            cache_dir.mkdir()
+            (cache_dir / STRICTNESS_LEVELS[0][2]).write_text(SAMPLE_FILTER, encoding="utf-8")
+
+            app = Poe2HelperApp(data_dir=root, auto_check=False)
+            cb_errors: list[tuple] = []
+            app.report_callback_exception = lambda et, ev, tb: cb_errors.append((et.__name__, str(ev)))
+            try:
+                app.filter_tab.output_dir_var.set(str(out_dir))
+                app.filter_tab._latest_version = "9.9.9"
+                with patch("poe2_helper.ui.filter_tab.download_strictness", side_effect=URLError("offline")):
+                    app.filter_tab.apply_async()
+                    _pump_until(app, lambda: not app.filter_tab._busy)
+
+                self.assertEqual(cb_errors, [])
+                self.assertFalse(app.filter_tab._busy)
+                self.assertTrue((out_dir / ACTIVE_FILTER_FILENAME).exists())
+                self.assertIn("本機快取", app.filter_tab.status_var.get())
+            finally:
+                app.destroy()
+
+    def test_apply_async_snapshots_config_without_reading_tk_vars_in_worker(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cache_dir = root / "cache"
+            out_dir = root / "poe2_out"
+            cache_dir.mkdir()
+            (cache_dir / STRICTNESS_LEVELS[0][2]).write_text(SAMPLE_FILTER, encoding="utf-8")
+
+            app = Poe2HelperApp(data_dir=root, auto_check=False)
+            try:
+                app.filter_tab.output_dir_var.set(str(out_dir))
+                # Snapshot happens on main thread; simulate worker not calling get_current_config
+                orig_get = app.filter_tab.get_current_config
+                calls = {"count": 0}
+
+                def counted_get():
+                    calls["count"] += 1
+                    return orig_get()
+
+                app.filter_tab.get_current_config = counted_get
+                app.filter_tab.apply_async()
+                # Change class in UI while worker runs; snapshotted shadow should still be written
+                app.filter_tab.class_label_var.set("遊俠 (Ranger)")
+                _pump_until(app, lambda: not app.filter_tab._busy)
+
+                self.assertEqual(calls["count"], 1)
+                text = (out_dir / ACTIVE_FILTER_FILENAME).read_text(encoding="utf-8")
+                self.assertIn('Class == "Daggers" "Traps"', text)
             finally:
                 app.destroy()
 

@@ -80,11 +80,24 @@ CLASS_PRESETS: dict[str, dict] = {
 
 _ARMOUR_CLASSES = '"Body Armours" "Helmets" "Gloves" "Boots"'
 
+# Keep leveling highlights strictly scoped so NeverSink's endgame strictness
+# and high-value Exceptional/Exotic rules (Quality>=21, Sockets>=2, Corrupted,
+# Enchanted, Identified special mods, UnidentifiedItemTier>=2) are never shadowed.
+_SAFE_LEVELING_GUARDS = (
+    "\tUnidentifiedItemTier <= 1\n"
+    "\tAreaLevel <= 65\n"
+    "\tIdentified False\n"
+    "\tCorrupted False\n"
+    "\tAnyEnchantment False\n"
+    "\tQuality < 20\n"
+    "\tSockets <= 1\n"
+)
+
 
 def resolve_preset(cfg: AppConfig) -> tuple[str, dict, tuple[str, str, list[str]]]:
     class_id = cfg.class_id if cfg.class_id in CLASS_PRESETS else "shadow"
     preset = CLASS_PRESETS[class_id]
-    focus_map = {fid: item for item in preset["focuses"] for fid in [item[0]]}
+    focus_map = {item[0]: item for item in preset["focuses"]}
     focus = focus_map.get(cfg.weapon_focus, preset["focuses"][0])
     return class_id, preset, focus
 
@@ -96,8 +109,7 @@ def _defense_rules(defense_type: str) -> list[str]:
             "Show # PoE2Helper - Leveling Hybrid EV/ES Armour\n"
             f"\tClass == {_ARMOUR_CLASSES}\n"
             "\tRarity Magic Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tBaseEvasion > 0\n"
             "\tBaseEnergyShield > 0\n"
             "\tSetBorderColor 80 220 255 255\n"
@@ -108,8 +120,7 @@ def _defense_rules(defense_type: str) -> list[str]:
             "Show # PoE2Helper - Leveling Rare Evasion Armour\n"
             f"\tClass == {_ARMOUR_CLASSES}\n"
             "\tRarity Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tBaseEvasion > 0\n"
             "\tSetBorderColor 80 220 180 255\n"
             "\tSetFontSize 36"
@@ -118,8 +129,7 @@ def _defense_rules(defense_type: str) -> list[str]:
             "Show # PoE2Helper - Leveling Rare Energy Shield Armour\n"
             f"\tClass == {_ARMOUR_CLASSES}\n"
             "\tRarity Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tBaseEnergyShield > 0\n"
             "\tSetBorderColor 100 180 255 255\n"
             "\tSetFontSize 36"
@@ -129,8 +139,7 @@ def _defense_rules(defense_type: str) -> list[str]:
             "Show # PoE2Helper - Leveling Evasion Armour\n"
             f"\tClass == {_ARMOUR_CLASSES}\n"
             "\tRarity Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tBaseEvasion > 0\n"
             "\tSetBorderColor 80 230 140 255\n"
             "\tSetFontSize 38\n"
@@ -141,8 +150,7 @@ def _defense_rules(defense_type: str) -> list[str]:
             "Show # PoE2Helper - Leveling Energy Shield Armour\n"
             f"\tClass == {_ARMOUR_CLASSES}\n"
             "\tRarity Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tBaseEnergyShield > 0\n"
             "\tSetBorderColor 100 180 255 255\n"
             "\tSetFontSize 38\n"
@@ -153,8 +161,7 @@ def _defense_rules(defense_type: str) -> list[str]:
             "Show # PoE2Helper - Leveling Armour Gear\n"
             f"\tClass == {_ARMOUR_CLASSES}\n"
             "\tRarity Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tBaseArmour > 0\n"
             "\tSetBorderColor 240 160 80 255\n"
             "\tSetFontSize 38\n"
@@ -165,8 +172,7 @@ def _defense_rules(defense_type: str) -> list[str]:
             "Show # PoE2Helper - Leveling Hybrid AR/EV Armour\n"
             f"\tClass == {_ARMOUR_CLASSES}\n"
             "\tRarity Magic Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tBaseArmour > 0\n"
             "\tBaseEvasion > 0\n"
             "\tSetBorderColor 220 200 90 255\n"
@@ -178,8 +184,7 @@ def _defense_rules(defense_type: str) -> list[str]:
             "Show # PoE2Helper - Leveling Hybrid AR/ES Armour\n"
             f"\tClass == {_ARMOUR_CLASSES}\n"
             "\tRarity Magic Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tBaseArmour > 0\n"
             "\tBaseEnergyShield > 0\n"
             "\tSetBorderColor 200 160 255 255\n"
@@ -196,10 +201,10 @@ def build_highlight_block(cfg: AppConfig) -> str:
     if weapon_classes:
         class_expr = " ".join(f'"{c}"' for c in weapon_classes)
         blocks.append(
-            "Show # PoE2Helper - Class Rare Weapons\n"
+            "Show # PoE2Helper - Leveling Rare Weapons\n"
             f"\tClass == {class_expr}\n"
             "\tRarity Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tSetBorderColor 0 255 210 255\n"
             "\tSetFontSize 42\n"
             "\tPlayEffect Cyan Temp\n"
@@ -209,8 +214,7 @@ def build_highlight_block(cfg: AppConfig) -> str:
             "Show # PoE2Helper - Leveling Magic Weapons\n"
             f"\tClass == {class_expr}\n"
             "\tRarity Magic\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tSetBorderColor 90 210 255 255\n"
             "\tSetFontSize 38\n"
             "\tMinimapIcon 2 Cyan Triangle"
@@ -221,8 +225,7 @@ def build_highlight_block(cfg: AppConfig) -> str:
             "Show # PoE2Helper - Leveling Boots (Check Movement Speed)\n"
             '\tClass == "Boots"\n'
             "\tRarity Magic Rare\n"
-            "\tUnidentifiedItemTier <= 1\n"
-            "\tAreaLevel <= 65\n"
+            f"{_SAFE_LEVELING_GUARDS}"
             "\tSetBorderColor 255 215 0 255\n"
             "\tSetFontSize 40\n"
             "\tPlayEffect Yellow Temp\n"
@@ -240,8 +243,8 @@ def build_highlight_block(cfg: AppConfig) -> str:
     header = (
         "#====================================================================\n"
         f"# PoE2 Helper Custom Highlight Layer — {preset['label']} / {focus_label}\n"
-        "# Only affects Normal/Magic/Rare equipment (UnidentifiedItemTier <= 1).\n"
-        "# Never shadows Uniques, Currency, Gems, Waystones, or Quest Items.\n"
+        "# Scoped to leveling (AreaLevel <= 65) non-exotic Magic/Rare gear.\n"
+        "# Never shadows Uniques, Exotic/Exceptional drops, Currency, or Endgame.\n"
         "#====================================================================\n"
     )
     return header + "\n\n".join(blocks) + "\n\n#=== End PoE2 Helper Custom Layer ===\n"

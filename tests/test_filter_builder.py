@@ -55,6 +55,12 @@ class TestFilterBuilder(unittest.TestCase):
                     self.assertIn("Rarity", sb)
                     self.assertNotIn("Unique", sb)
                     self.assertIn("UnidentifiedItemTier <= 1", sb)
+                    self.assertIn("AreaLevel <= 65", sb)
+                    self.assertIn("Identified False", sb)
+                    self.assertIn("Corrupted False", sb)
+                    self.assertIn("AnyEnchantment False", sb)
+                    self.assertIn("Quality < 20", sb)
+                    self.assertIn("Sockets <= 1", sb)
                     self.assertIn("Class ==", sb)
                     self.assertNotIn("BaseType", sb)
 
