@@ -25,7 +25,7 @@ STRICTNESS_LEVELS: list[tuple[str, str, str]] = [
 
 _STRICTNESS_FILE_MAP: dict[str, str] = {key: fname for key, _, fname in STRICTNESS_LEVELS}
 _VERSION_RE = re.compile(r"^#\s*VERSION:\s*([^\r\n]+)", re.MULTILINE)
-_RULE_RE = re.compile(r"^(?:Show|Hide)\s*$", re.MULTILINE)
+_RULE_RE = re.compile(r"^(?:Show|Hide)(?:\s|$)", re.MULTILINE)
 
 
 def _default_fetch(url: str) -> bytes:

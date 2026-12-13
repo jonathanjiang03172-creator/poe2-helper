@@ -32,6 +32,13 @@ class TestNeverSink(unittest.TestCase):
     def test_parse_and_validate_filter(self):
         self.assertEqual(parse_filter_version(SAMPLE_FILTER), "1.0.0a")
         self.assertTrue(is_valid_neversink_filter(SAMPLE_FILTER))
+        commented_crlf = (
+            "# NeverSink's Indepth Loot Filter - for Path of Exile 2\r\n"
+            "# VERSION: 1.0.0a\r\n"
+            "Show # $type->currency $tier->t0\r\n"
+            '\tClass == "Stackable Currency"\r\n'
+        )
+        self.assertTrue(is_valid_neversink_filter(commented_crlf))
         self.assertFalse(is_valid_neversink_filter("<html>404 Not Found</html>"))
         self.assertFalse(is_valid_neversink_filter(""))
 
