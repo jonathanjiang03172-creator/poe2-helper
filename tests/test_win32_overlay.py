@@ -79,7 +79,7 @@ class TestWin32Overlay(unittest.TestCase):
         self.assertEqual(triggered, [])
 
         if sys.platform == "win32":
-            with patch.object(ctypes.windll.user32, "RegisterHotKey", return_value=0):
+            with patch.object(ctypes.windll.user32, "RegisterHotKey", return_value=0) as mock_reg:
                 mgr2 = HotkeyManager(
                     on_toggle_visible=lambda: None,
                     on_toggle_click_through=lambda: None,
@@ -88,6 +88,8 @@ class TestWin32Overlay(unittest.TestCase):
                 mgr2.start()
                 self.assertEqual(mgr2.registered_hotkeys, set())
                 mgr2.stop()
+                vk_codes = [c.args[3] for c in mock_reg.call_args_list]
+                self.assertEqual(vk_codes, [0x76, 0x77])
 
 
 if __name__ == "__main__":

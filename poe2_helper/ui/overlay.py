@@ -46,7 +46,7 @@ class CampaignOverlay(tk.Toplevel):
         self.attributes("-alpha", self._opacity)
 
         self.title_var = tk.StringVar(value="等待進入地圖...")
-        self.badge_var = tk.StringVar(value="[穿透中 F9]" if click_through else "[可拖曳 F9]")
+        self.badge_var = tk.StringVar(value="[穿透中 F8]" if click_through else "[可拖曳 F8]")
         self.reward_var = tk.StringVar(value="請確認 Client.txt 路徑是否正確")
         self.boss_var = tk.StringVar(value="")
         self.tip_var = tk.StringVar(value="進圖後會自動顯示該區域永久獎勵與找路提示。")
@@ -180,7 +180,7 @@ class CampaignOverlay(tk.Toplevel):
 
     def set_click_through(self, enabled: bool) -> None:
         self._click_through = bool(enabled)
-        self.badge_var.set("[穿透中 F9]" if self._click_through else "[可拖曳 F9]")
+        self.badge_var.set("[穿透中 F8]" if self._click_through else "[可拖曳 F8]")
         self._badge_lbl.configure(fg=_FG_MUTED if self._click_through else _FG_REWARD_TODO)
         self._apply_click_through_flag()
 

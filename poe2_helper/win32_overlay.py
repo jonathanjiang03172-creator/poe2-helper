@@ -9,8 +9,8 @@ WS_EX_TRANSPARENT = 0x00000020
 GA_ROOT = 2
 WM_HOTKEY = 0x0312
 WM_QUIT = 0x0012
+VK_F7 = 0x76
 VK_F8 = 0x77
-VK_F9 = 0x78
 MOD_NOREPEAT = 0x4000
 
 _HOTKEY_TOGGLE_VISIBLE = 1
@@ -95,7 +95,7 @@ def set_window_click_through(hwnd: int, enabled: bool) -> bool:
 
 
 class HotkeyManager:
-    """Registers Windows global hotkeys (F8/F9) on a dedicated Win32 message thread."""
+    """Registers Windows global hotkeys (F7/F8) on a dedicated Win32 message thread."""
 
     def __init__(
         self,
@@ -143,15 +143,15 @@ class HotkeyManager:
         msg = wintypes.MSG()
         user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 0)
 
-        reg_f8 = bool(user32.RegisterHotKey(None, _HOTKEY_TOGGLE_VISIBLE, MOD_NOREPEAT, VK_F8))
-        reg_f9 = bool(user32.RegisterHotKey(None, _HOTKEY_TOGGLE_LOCK, MOD_NOREPEAT, VK_F9))
+        reg_f7 = bool(user32.RegisterHotKey(None, _HOTKEY_TOGGLE_VISIBLE, MOD_NOREPEAT, VK_F7))
+        reg_f8 = bool(user32.RegisterHotKey(None, _HOTKEY_TOGGLE_LOCK, MOD_NOREPEAT, VK_F8))
+        if reg_f7:
+            self.registered_hotkeys.add("F7")
         if reg_f8:
             self.registered_hotkeys.add("F8")
-        if reg_f9:
-            self.registered_hotkeys.add("F9")
         self._ready.set()
 
-        if not (reg_f8 or reg_f9):
+        if not (reg_f7 or reg_f8):
             return
 
         try:
@@ -162,7 +162,7 @@ class HotkeyManager:
                     elif msg.wParam == _HOTKEY_TOGGLE_LOCK:
                         self._on_toggle_click_through()
         finally:
-            if reg_f8:
+            if reg_f7:
                 user32.UnregisterHotKey(None, _HOTKEY_TOGGLE_VISIBLE)
-            if reg_f9:
+            if reg_f8:
                 user32.UnregisterHotKey(None, _HOTKEY_TOGGLE_LOCK)

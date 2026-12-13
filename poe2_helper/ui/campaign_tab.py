@@ -104,14 +104,14 @@ class CampaignTab(ttk.Frame):
 
         ttk.Checkbutton(
             ov_frame,
-            text="顯示浮窗 (F8)",
+            text="顯示浮窗 (F7)",
             variable=self.overlay_visible_var,
             command=self._on_visible_changed,
         ).grid(row=0, column=0, sticky="w", padx=(0, 14))
 
         ttk.Checkbutton(
             ov_frame,
-            text="鎖定滑鼠點擊穿透 (F9)",
+            text="鎖定滑鼠點擊穿透 (F8)",
             variable=self.click_through_var,
             command=self._on_click_through_changed,
         ).grid(row=0, column=1, sticky="w", padx=(0, 14))
