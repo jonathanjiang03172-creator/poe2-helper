@@ -1,0 +1,74 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from poe2_helper.config import (
+    ACTIVE_FILTER_FILENAME,
+    AppConfig,
+    load_config,
+    save_config,
+)
+
+
+class TestConfig(unittest.TestCase):
+    def test_defaults_when_missing(self):
+        with tempfile.TemporaryDirectory() as td:
+            cfg = load_config(Path(td) / "config.json")
+            self.assertEqual(cfg.class_id, "shadow")
+            self.assertEqual(cfg.weapon_focus, "explore")
+            self.assertEqual(cfg.strictness, "0-SOFT")
+            self.assertTrue(cfg.highlight_defense)
+            self.assertTrue(cfg.highlight_boots)
+            self.assertEqual(ACTIVE_FILTER_FILENAME, "PoE2_Auto_Active.filter")
+
+    def test_round_trip_save_and_load(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "config.json"
+            original = AppConfig(
+                class_id="ranger",
+                weapon_focus="bows",
+                strictness="2-SEMI-STRICT",
+                highlight_defense=False,
+                highlight_boots=True,
+                output_dir=td,
+                cached_version="1.0.0a",
+            )
+            save_config(p, original)
+            loaded = load_config(p)
+            self.assertEqual(loaded, original)
+
+    def test_corrupted_json_falls_back_to_defaults(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "config.json"
+            p.write_text("{not valid json", encoding="utf-8")
+            cfg = load_config(p)
+            self.assertEqual(cfg.class_id, "shadow")
+            self.assertEqual(cfg.strictness, "0-SOFT")
+
+    def test_partial_json_merges_with_defaults(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "config.json"
+            p.write_text(
+                json.dumps({"strictness": "1-REGULAR", "unknown": 123}),
+                encoding="utf-8",
+            )
+            cfg = load_config(p)
+            self.assertEqual(cfg.strictness, "1-REGULAR")
+            self.assertEqual(cfg.class_id, "shadow")
+
+    def test_wrong_field_types_fall_back_per_field(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "config.json"
+            p.write_text(
+                json.dumps({"class_id": 999, "highlight_defense": "yes", "strictness": "1-REGULAR"}),
+                encoding="utf-8",
+            )
+            cfg = load_config(p)
+            self.assertEqual(cfg.class_id, "shadow")
+            self.assertTrue(cfg.highlight_defense)
+            self.assertEqual(cfg.strictness, "1-REGULAR")
+
+
+if __name__ == "__main__":
+    unittest.main()
