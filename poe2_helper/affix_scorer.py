@@ -25,6 +25,9 @@ class BuildProfile:
     keep_threshold: int
     consider_threshold: int
     weights: dict[str, int]
+    class_id: str = "other"
+    class_label: str = "其他"
+    build_label: str = ""
 
 
 @dataclass(frozen=True)
@@ -63,23 +66,26 @@ def _builtin_fallback_catalog() -> tuple[dict[str, AffixRule], dict[str, BuildPr
     fallback_raw = {
         "rules": [
             {"rule_id": "phys_dmg", "label": "物理傷害", "slots": ["weapon", "armour", "jewelry"], "max_matches": 2,
-             "exclude_patterns": ["反射", "Reflect"], "patterns": ["(?:增加|附加).*物理傷害", "物理傷害.*增加", "Physical Damage"]},
+             "exclude_patterns": ["反射", "Reflect", "召喚物", "Minion"], "patterns": ["(?:增加|附加).*物理傷害", "物理傷害.*增加", "Physical Damage"]},
             {"rule_id": "attack_speed", "label": "攻擊 / 施放速度", "slots": ["weapon", "armour", "jewelry"], "max_matches": 1,
-             "exclude_patterns": [], "patterns": ["(?:攻擊|施放|施法)速度", "(?:Attack|Cast) Speed"]},
+             "exclude_patterns": ["召喚物", "Minion"], "patterns": ["(?:攻擊|施放|施法)速度", "(?:Attack|Cast) Speed"]},
             {"rule_id": "crit", "label": "暴擊率 / 暴擊傷害", "slots": ["weapon", "armour", "jewelry"], "max_matches": 2,
-             "exclude_patterns": ["承受", "taken"], "patterns": ["暴擊(?:率|機率|傷害)", "Critical"]},
+             "exclude_patterns": ["承受", "taken", "召喚物", "Minion"], "patterns": ["暴擊(?:率|機率|傷害)", "Critical"]},
             {"rule_id": "move_speed", "label": "移動速度（鞋子）", "slots": ["boots"], "max_matches": 1,
              "exclude_patterns": [], "patterns": ["移動速度", "Movement Speed"]},
             {"rule_id": "life", "label": "最大生命", "slots": ["boots", "armour", "jewelry"], "max_matches": 1,
-             "exclude_patterns": ["回復", "再生", "偷取", "擊殺", "Regen", "Leech", "on Kill"], "patterns": ["最大生命", "Maximum Life"]},
+             "exclude_patterns": ["回復", "再生", "偷取", "擊殺", "Regen", "Leech", "on Kill", "召喚物", "Minion"], "patterns": ["最大生命", "Maximum Life"]},
             {"rule_id": "ele_res", "label": "元素抗性", "slots": ["boots", "armour", "jewelry"], "max_matches": 3,
-             "exclude_patterns": [], "patterns": ["(?:火焰|冰冷|閃電|全部元素|所有元素)抗性", "(?:Fire|Cold|Lightning|all Elemental) Resistance"]},
+             "exclude_patterns": ["召喚物", "Minion"], "patterns": ["(?:火焰|冰冷|閃電|全部元素|所有元素)抗性", "(?:Fire|Cold|Lightning|all Elemental) Resistance"]},
             {"rule_id": "spirit", "label": "精魂", "slots": ["weapon", "armour", "jewelry"], "max_matches": 1,
              "exclude_patterns": [], "patterns": ["精魂", "\\bSpirit\\b"]},
         ],
         "profiles": [
             {
                 "profile_id": "shadow_leveling",
+                "class_id": "shadow",
+                "class_label": "暗影刺客 (Shadow)",
+                "build_label": "拓荒通用（內建備援）",
                 "label": "暗影刺客 — 拓荒通用（內建備援）",
                 "keep_threshold": 4,
                 "consider_threshold": 2,
@@ -138,12 +144,32 @@ def _parse_catalog_dict(raw: dict) -> tuple[dict[str, AffixRule], dict[str, Buil
         consider_t = entry.get("consider_threshold", 2)
         keep_val = max(1, keep_t) if type(keep_t) is int else 4
         consider_val = max(1, min(keep_val, consider_t)) if type(consider_t) is int else min(keep_val, 2)
+        label = str(entry.get("label", pid))
+        raw_cid = entry.get("class_id")
+        class_id = raw_cid.strip() if isinstance(raw_cid, str) and raw_cid.strip() else "other"
+        raw_clbl = entry.get("class_label")
+        if isinstance(raw_clbl, str) and raw_clbl.strip():
+            class_label = raw_clbl.strip()
+        elif "—" in label:
+            class_label = label.split("—", 1)[0].strip() or "其他"
+        else:
+            class_label = "其他"
+        raw_blbl = entry.get("build_label")
+        if isinstance(raw_blbl, str) and raw_blbl.strip():
+            build_label = raw_blbl.strip()
+        elif "—" in label:
+            build_label = label.split("—", 1)[1].strip() or label
+        else:
+            build_label = label
         profiles[pid] = BuildProfile(
             profile_id=pid,
-            label=str(entry.get("label", pid)),
+            label=label,
             keep_threshold=keep_val,
             consider_threshold=consider_val,
             weights=weights,
+            class_id=class_id,
+            class_label=class_label,
+            build_label=build_label,
         )
 
     return rules, profiles

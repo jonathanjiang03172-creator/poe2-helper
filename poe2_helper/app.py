@@ -22,7 +22,7 @@ class Poe2HelperApp(tk.Tk):
     ) -> None:
         super().__init__()
         self.title("PoE2 輔助工具 — 過濾器 / 跑章小抄 / 詞綴快篩")
-        self.minsize(720, 560)
+        self.minsize(740, 580)
         self.resizable(True, True)
 
         self._data_dir = data_dir

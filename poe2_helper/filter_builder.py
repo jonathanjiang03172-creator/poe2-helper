@@ -34,6 +34,14 @@ CLASS_PRESETS: dict[str, dict] = {
             ("none", "不額外高亮（純 NeverSink）", []),
         ],
     },
+    "huntress": {
+        "label": "女獵人 (Huntress)",
+        "defense": "ev",
+        "focuses": [
+            ("spears", "長矛 + 輕盾", ["Spears", "Bucklers"]),
+            ("none", "不額外高亮（純 NeverSink）", []),
+        ],
+    },
     "monk": {
         "label": "僧侶 (Monk)",
         "defense": "ev_es",
@@ -73,6 +81,23 @@ CLASS_PRESETS: dict[str, dict] = {
         "defense": "ar_ev",
         "focuses": [
             ("crossbows", "十字弓（Crossbows）", ["Crossbows"]),
+            ("none", "不額外高亮（純 NeverSink）", []),
+        ],
+    },
+    "druid": {
+        "label": "德魯伊 (Druid)",
+        "defense": "ar_es",
+        "focuses": [
+            ("talismans", "變形魔符（Talismans）", ["Talismans"]),
+            ("spells", "自然法術（長杖 / 法杖 / 法器）", ["Staves", "Wands", "Foci"]),
+            ("none", "不額外高亮（純 NeverSink）", []),
+        ],
+    },
+    "duelist": {
+        "label": "決鬥者 (Duelist)",
+        "defense": "ar_ev",
+        "focuses": [
+            ("swords", "單手 / 雙手劍 + 盾", ["One Hand Swords", "Two Hand Swords", "Bucklers", "Crest Shields"]),
             ("none", "不額外高亮（純 NeverSink）", []),
         ],
     },

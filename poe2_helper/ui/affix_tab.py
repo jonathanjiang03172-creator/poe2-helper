@@ -46,7 +46,26 @@ class AffixTab(ttk.Frame):
         self.rules: dict[str, AffixRule]
         self.profiles: dict[str, BuildProfile]
         self.rules, self.profiles = load_affix_catalog(profiles_path or default_profiles_path())
+
+        self._class_ids: list[str] = []
+        self._class_labels: list[str] = []
+        self._class_profile_ids: dict[str, list[str]] = {}
+        for pid, prof in self.profiles.items():
+            cid = prof.class_id
+            if cid not in self._class_profile_ids:
+                self._class_ids.append(cid)
+                self._class_labels.append(prof.class_label)
+                self._class_profile_ids[cid] = []
+            self._class_profile_ids[cid].append(pid)
+
+        settings_existed = settings_path.exists()
         self.settings: AffixSettings = load_affix_settings(settings_path)
+        if not settings_existed and cfg.class_id in self._class_profile_ids:
+            first_pid = self._class_profile_ids[cfg.class_id][0]
+            first_prof = self.profiles[first_pid]
+            self.settings.profile_id = first_pid
+            self.settings.keep_threshold = first_prof.keep_threshold
+            self.settings.consider_threshold = first_prof.consider_threshold
         if self.settings.profile_id not in self.profiles and self.profiles:
             self.settings.profile_id = next(iter(self.profiles))
 
@@ -62,7 +81,13 @@ class AffixTab(ttk.Frame):
         self.popup_seconds_var = tk.IntVar(value=max(2, min(15, int(cfg.affix_popup_seconds))))
 
         cur_prof = self._current_profile()
-        self.profile_label_var = tk.StringVar(value=cur_prof.label if cur_prof else "")
+        cur_cid = cur_prof.class_id if cur_prof else (self._class_ids[0] if self._class_ids else "")
+        self._current_class_profile_ids: list[str] = list(self._class_profile_ids.get(cur_cid, []))
+        self._current_class_profile_labels: list[str] = [
+            self._profile_display_label(self.profiles[pid]) for pid in self._current_class_profile_ids
+        ]
+        self.class_label_var = tk.StringVar(value=cur_prof.class_label if cur_prof else "")
+        self.profile_label_var = tk.StringVar(value=self._profile_display_label(cur_prof) if cur_prof else "")
         self.keep_threshold_var = tk.IntVar(value=self.settings.keep_threshold)
         self.consider_threshold_var = tk.IntVar(value=self.settings.consider_threshold)
         self.summary_var = tk.StringVar(value="在遊戲中對裝備按 Ctrl+C（或 Ctrl+Alt+C）即可自動彈出評分小卡。")
@@ -75,6 +100,10 @@ class AffixTab(ttk.Frame):
         self._last_clipboard = self._read_clipboard_safe()
         if start_polling:
             self._poll_after_id = self.after(_POLL_MS, self._poll_clipboard)
+
+    @staticmethod
+    def _profile_display_label(prof: BuildProfile) -> str:
+        return prof.build_label or prof.label
 
     def _current_profile(self) -> BuildProfile | None:
         if self.settings.profile_id in self.profiles:
@@ -127,49 +156,66 @@ class AffixTab(ttk.Frame):
         sec_spin.bind("<FocusOut>", lambda _e: self._trigger_config_save())
         sec_spin.bind("<Return>", lambda _e: self._trigger_config_save())
 
-        # --- Profile & thresholds ---
-        prof_frame = ttk.LabelFrame(self, text="流派規則與留／拆門檻", padding=10)
+        # --- Class, Profile & thresholds ---
+        prof_frame = ttk.LabelFrame(self, text="職業流派與留／拆門檻", padding=10)
         prof_frame.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         prof_frame.columnconfigure(1, weight=1)
+        prof_frame.columnconfigure(3, weight=1)
 
-        ttk.Label(prof_frame, text="流派方案：").grid(row=0, column=0, sticky="w")
-        prof_cb = ttk.Combobox(
+        ttk.Label(prof_frame, text="遊玩職業：").grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.class_cb = ttk.Combobox(
+            prof_frame,
+            textvariable=self.class_label_var,
+            values=self._class_labels,
+            state="readonly",
+            width=18,
+        )
+        self.class_cb.grid(row=0, column=1, sticky="ew", padx=(0, 14), pady=(0, 6))
+        self.class_cb.bind("<<ComboboxSelected>>", self._on_class_changed)
+
+        ttk.Label(prof_frame, text="流派方案：").grid(row=0, column=2, sticky="w", pady=(0, 6))
+        self.prof_cb = ttk.Combobox(
             prof_frame,
             textvariable=self.profile_label_var,
-            values=self._profile_labels,
+            values=self._current_class_profile_labels,
             state="readonly",
-            width=26,
+            width=24,
         )
-        prof_cb.grid(row=0, column=1, sticky="w", padx=(0, 14))
-        prof_cb.bind("<<ComboboxSelected>>", self._on_profile_changed)
+        self.prof_cb.grid(row=0, column=3, sticky="ew", pady=(0, 6))
+        self.prof_cb.bind("<<ComboboxSelected>>", self._on_profile_changed)
 
-        ttk.Label(prof_frame, text="留 ≥").grid(row=0, column=2, sticky="w")
+        ttk.Label(prof_frame, text="判定門檻：").grid(row=1, column=0, sticky="w")
+        thresh_bar = ttk.Frame(prof_frame)
+        thresh_bar.grid(row=1, column=1, columnspan=3, sticky="ew")
+        thresh_bar.columnconfigure(4, weight=1)
+
+        ttk.Label(thresh_bar, text="留 ≥").grid(row=0, column=0, sticky="w")
         keep_spin = ttk.Spinbox(
-            prof_frame,
+            thresh_bar,
             from_=1,
             to=12,
             textvariable=self.keep_threshold_var,
             width=4,
             command=self._on_threshold_changed,
         )
-        keep_spin.grid(row=0, column=3, sticky="w", padx=(2, 10))
+        keep_spin.grid(row=0, column=1, sticky="w", padx=(4, 14))
         keep_spin.bind("<FocusOut>", lambda _e: self._on_threshold_changed())
         keep_spin.bind("<Return>", lambda _e: self._on_threshold_changed())
 
-        ttk.Label(prof_frame, text="考慮 ≥").grid(row=0, column=4, sticky="w")
+        ttk.Label(thresh_bar, text="考慮 ≥").grid(row=0, column=2, sticky="w")
         consider_spin = ttk.Spinbox(
-            prof_frame,
+            thresh_bar,
             from_=1,
             to=10,
             textvariable=self.consider_threshold_var,
             width=4,
             command=self._on_threshold_changed,
         )
-        consider_spin.grid(row=0, column=5, sticky="w", padx=(2, 12))
+        consider_spin.grid(row=0, column=3, sticky="w", padx=(4, 12))
         consider_spin.bind("<FocusOut>", lambda _e: self._on_threshold_changed())
         consider_spin.bind("<Return>", lambda _e: self._on_threshold_changed())
 
-        ttk.Button(prof_frame, text="重設預設", command=self._reset_profile_defaults).grid(row=0, column=6, sticky="e")
+        ttk.Button(thresh_bar, text="重設預設", command=self._reset_profile_defaults).grid(row=0, column=4, sticky="e")
 
         # --- Rule weights 2-column grid ---
         rules_frame = ttk.LabelFrame(self, text="詞綴權重微調（依裝備部位自動套用）", padding=8)
@@ -215,12 +261,20 @@ class AffixTab(ttk.Frame):
             w = max(0, min(2, int(weights.get(rid, 0))))
             var.set(_WEIGHT_LABELS[w])
 
-    def _on_profile_changed(self, _event=None) -> None:
-        lbl = self.profile_label_var.get()
-        if lbl not in self._profile_labels:
+    def _refresh_profile_choices_for_class(self, class_id: str) -> None:
+        self._current_class_profile_ids = list(self._class_profile_ids.get(class_id, []))
+        self._current_class_profile_labels = [
+            self._profile_display_label(self.profiles[pid]) for pid in self._current_class_profile_ids
+        ]
+        self.prof_cb.configure(values=self._current_class_profile_labels)
+
+    def _apply_profile(self, pid: str, save: bool = True) -> None:
+        if pid not in self.profiles:
             return
-        pid = self._profile_ids[self._profile_labels.index(lbl)]
         prof = self.profiles[pid]
+        self._refresh_profile_choices_for_class(prof.class_id)
+        self.class_label_var.set(prof.class_label)
+        self.profile_label_var.set(self._profile_display_label(prof))
         self.settings.profile_id = pid
         self.settings.keep_threshold = prof.keep_threshold
         self.settings.consider_threshold = prof.consider_threshold
@@ -228,7 +282,34 @@ class AffixTab(ttk.Frame):
         self.keep_threshold_var.set(prof.keep_threshold)
         self.consider_threshold_var.set(prof.consider_threshold)
         self._sync_rule_controls()
-        save_affix_settings(self._settings_path, self.settings)
+        if save:
+            save_affix_settings(self._settings_path, self.settings)
+
+    def select_class(self, class_id: str) -> None:
+        pids = self._class_profile_ids.get(class_id)
+        if not pids:
+            return
+        self._apply_profile(pids[0], save=True)
+
+    def select_profile(self, profile_id: str) -> None:
+        self._apply_profile(profile_id, save=True)
+
+    def _on_class_changed(self, _event=None) -> None:
+        lbl = self.class_label_var.get()
+        if lbl not in self._class_labels:
+            return
+        cid = self._class_ids[self._class_labels.index(lbl)]
+        self.select_class(cid)
+
+    def _on_profile_changed(self, _event=None) -> None:
+        lbl = self.profile_label_var.get()
+        if lbl in self._current_class_profile_labels:
+            pid = self._current_class_profile_ids[self._current_class_profile_labels.index(lbl)]
+            self._apply_profile(pid, save=True)
+            return
+        if lbl in self._profile_labels:
+            pid = self._profile_ids[self._profile_labels.index(lbl)]
+            self._apply_profile(pid, save=True)
 
     def _on_threshold_changed(self) -> None:
         try:

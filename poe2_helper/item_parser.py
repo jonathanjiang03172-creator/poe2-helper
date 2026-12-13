@@ -13,7 +13,7 @@ _MOD_TIER_RE = re.compile(r"(?:階層|Tier)\s*[：:]\s*(\d+)", re.IGNORECASE)
 
 _WEAPON_CLASSES = {
     "匕首", "陷阱", "弓", "十字弓", "單手劍", "雙手劍", "單手錘", "雙手錘",
-    "單手斧", "雙手斧", "細杖", "長矛", "長杖", "法杖", "權杖", "爪",
+    "單手斧", "雙手斧", "細杖", "長矛", "長杖", "法杖", "權杖", "魔符", "爪",
     "daggers", "traps", "bows", "crossbows", "one hand swords", "two hand swords",
     "one hand maces", "two hand maces", "one hand axes", "two hand axes",
     "quarterstaves", "spears", "staves", "wands", "sceptres", "talismans", "claws",
