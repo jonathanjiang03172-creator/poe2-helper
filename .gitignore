@@ -3,4 +3,5 @@
 cache/
 out/
 config.json
+campaign_progress.json
 .superpowers/
