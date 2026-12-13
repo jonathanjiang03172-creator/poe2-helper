@@ -264,7 +264,15 @@ def compose_filter(base_filter_text: str, cfg: AppConfig, base_version: str = ""
 def write_active_filter(output_dir: Path, filter_text: str) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     target = output_dir / ACTIVE_FILTER_FILENAME
-    fd, tmp_name = tempfile.mkstemp(dir=str(output_dir), suffix=".tmp")
+    try:
+        fd, tmp_name = tempfile.mkstemp(dir=str(output_dir), suffix=".tmp")
+    except (PermissionError, FileNotFoundError) as exc:
+        if output_dir.exists():
+            raise PermissionError(
+                f"寫入 {output_dir} 被系統阻擋（通常是 Windows 安全性「受控資料夾存取」封鎖了 python.exe / pythonw.exe）。"
+                "請在 Windows 安全性允許 Python 存取受控資料夾，或先改輸出到其他資料夾再複製。"
+            ) from exc
+        raise
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.write(filter_text)

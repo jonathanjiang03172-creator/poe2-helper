@@ -86,6 +86,15 @@ class TestFilterBuilder(unittest.TestCase):
             self.assertEqual(written.name, ACTIVE_FILTER_FILENAME)
             self.assertEqual(written.read_text(encoding="utf-8"), out_text)
 
+    def test_write_active_filter_explains_controlled_folder_access_block(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as td:
+            with patch("poe2_helper.filter_builder.tempfile.mkstemp", side_effect=FileNotFoundError(2, "blocked")):
+                with self.assertRaises(PermissionError) as ctx:
+                    write_active_filter(Path(td), "Show\n")
+                self.assertIn("受控資料夾存取", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

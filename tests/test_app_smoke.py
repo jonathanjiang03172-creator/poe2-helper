@@ -1,3 +1,4 @@
+import gc
 import tempfile
 import time
 import unittest
@@ -42,6 +43,8 @@ class TestAppSmoke(unittest.TestCase):
                 self.assertEqual(cfg.strictness, "0-SOFT")
             finally:
                 app.destroy()
+                del app
+                gc.collect()
 
     def test_apply_from_local_cache_writes_active_filter_and_persists_config(self):
         with tempfile.TemporaryDirectory() as td:
@@ -64,6 +67,8 @@ class TestAppSmoke(unittest.TestCase):
                 self.assertTrue((root / "config.json").exists())
             finally:
                 app.destroy()
+                del app
+                gc.collect()
 
     def test_apply_async_failure_unlocks_ui_and_shows_error(self):
         with tempfile.TemporaryDirectory() as td:
@@ -84,6 +89,8 @@ class TestAppSmoke(unittest.TestCase):
                 self.assertIn("產生失敗", app.filter_tab.status_var.get())
             finally:
                 app.destroy()
+                del app
+                gc.collect()
 
     def test_update_and_download_async_failure_unlocks_ui_and_shows_error(self):
         with tempfile.TemporaryDirectory() as td:
@@ -104,6 +111,8 @@ class TestAppSmoke(unittest.TestCase):
                 self.assertIn("更新失敗", app.filter_tab.status_var.get())
             finally:
                 app.destroy()
+                del app
+                gc.collect()
 
     def test_apply_async_falls_back_to_local_cache_when_offline(self):
         with tempfile.TemporaryDirectory() as td:
@@ -129,6 +138,8 @@ class TestAppSmoke(unittest.TestCase):
                 self.assertIn("本機快取", app.filter_tab.status_var.get())
             finally:
                 app.destroy()
+                del app
+                gc.collect()
 
     def test_apply_async_snapshots_config_without_reading_tk_vars_in_worker(self):
         with tempfile.TemporaryDirectory() as td:
@@ -160,6 +171,8 @@ class TestAppSmoke(unittest.TestCase):
                 self.assertIn('Class == "Daggers" "Traps"', text)
             finally:
                 app.destroy()
+                del app
+                gc.collect()
 
 
 if __name__ == "__main__":
