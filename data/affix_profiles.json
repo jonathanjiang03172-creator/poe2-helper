@@ -1,0 +1,226 @@
+{
+  "rules": [
+    {
+      "rule_id": "phys_dmg",
+      "label": "物理傷害（點傷 / %傷）",
+      "slots": ["weapon", "armour", "jewelry"],
+      "max_matches": 2,
+      "exclude_patterns": ["反射", "Reflect"],
+      "patterns": [
+        "(?:增加|附加|攻擊附加).*物理傷害",
+        "(?:increased Physical Damage|Adds\\s+\\d+.*Physical Damage)"
+      ]
+    },
+    {
+      "rule_id": "ele_dmg",
+      "label": "元素 / 法術傷害",
+      "slots": ["weapon", "armour", "jewelry"],
+      "max_matches": 2,
+      "exclude_patterns": ["反射", "Reflect", "抗性", "Resistance"],
+      "patterns": [
+        "(?:增加|附加|攻擊附加).*(?:元素傷害|火焰傷害|冰冷傷害|閃電傷害|法術傷害)",
+        "(?:increased (?:Elemental|Fire|Cold|Lightning|Spell) Damage|Adds\\s+\\d+.*(?:Fire|Cold|Lightning) Damage)"
+      ]
+    },
+    {
+      "rule_id": "chaos_poison",
+      "label": "混沌 / 中毒傷害",
+      "slots": ["weapon", "armour", "jewelry"],
+      "max_matches": 2,
+      "exclude_patterns": ["抗性", "Resistance"],
+      "patterns": [
+        "(?:混沌傷害|中毒|毒素|持續傷害)",
+        "(?:Chaos Damage|Poison|Damage over Time)"
+      ]
+    },
+    {
+      "rule_id": "attack_speed",
+      "label": "攻擊 / 施放速度",
+      "slots": ["weapon", "armour", "jewelry"],
+      "max_matches": 1,
+      "exclude_patterns": [],
+      "patterns": [
+        "(?:攻擊速度|施放速度|施法速度)",
+        "(?:Attack Speed|Cast Speed)"
+      ]
+    },
+    {
+      "rule_id": "crit",
+      "label": "暴擊率 / 暴擊傷害",
+      "slots": ["weapon", "armour", "jewelry"],
+      "max_matches": 2,
+      "exclude_patterns": ["承受", "taken"],
+      "patterns": [
+        "(?:暴擊率|暴擊機率|暴擊傷害)",
+        "(?:Critical Hit Chance|Critical Damage Bonus|Critical Strike)"
+      ]
+    },
+    {
+      "rule_id": "gem_level",
+      "label": "技能等級 +N",
+      "slots": ["weapon", "armour", "jewelry"],
+      "max_matches": 1,
+      "exclude_patterns": [],
+      "patterns": [
+        "所有.*技能.*等級",
+        "to Level of all .*Skills"
+      ]
+    },
+    {
+      "rule_id": "trap_mod",
+      "label": "陷阱相關詞綴",
+      "slots": ["weapon", "armour", "jewelry", "boots"],
+      "max_matches": 2,
+      "exclude_patterns": [],
+      "patterns": [
+        "陷阱",
+        "\\bTrap\\b"
+      ]
+    },
+    {
+      "rule_id": "move_speed",
+      "label": "移動速度（鞋子）",
+      "slots": ["boots"],
+      "max_matches": 1,
+      "exclude_patterns": [],
+      "patterns": [
+        "移動速度",
+        "Movement Speed"
+      ]
+    },
+    {
+      "rule_id": "life",
+      "label": "最大生命",
+      "slots": ["boots", "armour", "jewelry"],
+      "max_matches": 1,
+      "exclude_patterns": ["回復", "再生", "偷取", "擊殺", "Regen", "Leech", "on Kill"],
+      "patterns": [
+        "最大生命",
+        "Maximum Life"
+      ]
+    },
+    {
+      "rule_id": "ele_res",
+      "label": "元素抗性（每條抗性計分）",
+      "slots": ["boots", "armour", "jewelry"],
+      "max_matches": 3,
+      "exclude_patterns": [],
+      "patterns": [
+        "(?:火焰抗性|冰冷抗性|閃電抗性|全部元素抗性|所有元素抗性)",
+        "(?:Fire|Cold|Lightning|all Elemental) Resistance"
+      ]
+    },
+    {
+      "rule_id": "chaos_res",
+      "label": "混沌抗性",
+      "slots": ["boots", "armour", "jewelry"],
+      "max_matches": 1,
+      "exclude_patterns": [],
+      "patterns": [
+        "混沌抗性",
+        "Chaos Resistance"
+      ]
+    },
+    {
+      "rule_id": "spirit",
+      "label": "精魂（Spirit）",
+      "slots": ["weapon", "armour", "jewelry"],
+      "max_matches": 1,
+      "exclude_patterns": [],
+      "patterns": [
+        "精魂",
+        "\\bSpirit\\b"
+      ]
+    },
+    {
+      "rule_id": "ev_es",
+      "label": "閃避值 / 能量護盾",
+      "slots": ["boots", "armour", "jewelry"],
+      "max_matches": 2,
+      "exclude_patterns": [],
+      "patterns": [
+        "(?:閃避值|能量護盾)",
+        "(?:Evasion Rating|Energy Shield)"
+      ]
+    },
+    {
+      "rule_id": "attributes",
+      "label": "屬性（敏捷 / 智慧 / 力量）",
+      "slots": ["weapon", "boots", "armour", "jewelry"],
+      "max_matches": 1,
+      "exclude_patterns": ["需求", "Requirement"],
+      "patterns": [
+        "\\+\\d+\\s*(?:敏捷|智慧|力量|全部屬性|所有屬性)",
+        "\\+\\d+\\s*to\\s*(?:Dexterity|Intelligence|Strength|all Attributes)"
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "profile_id": "shadow_leveling",
+      "label": "暗影刺客 — 拓荒通用",
+      "keep_threshold": 4,
+      "consider_threshold": 2,
+      "weights": {
+        "phys_dmg": 2,
+        "ele_dmg": 1,
+        "chaos_poison": 2,
+        "attack_speed": 2,
+        "crit": 2,
+        "gem_level": 2,
+        "trap_mod": 2,
+        "move_speed": 2,
+        "life": 2,
+        "ele_res": 2,
+        "chaos_res": 1,
+        "spirit": 2,
+        "ev_es": 1,
+        "attributes": 1
+      }
+    },
+    {
+      "profile_id": "shadow_dagger",
+      "label": "暗影刺客 — 匕首近戰 / 毒暴",
+      "keep_threshold": 4,
+      "consider_threshold": 2,
+      "weights": {
+        "phys_dmg": 2,
+        "ele_dmg": 1,
+        "chaos_poison": 2,
+        "attack_speed": 2,
+        "crit": 2,
+        "gem_level": 2,
+        "trap_mod": 0,
+        "move_speed": 2,
+        "life": 2,
+        "ele_res": 2,
+        "chaos_res": 1,
+        "spirit": 2,
+        "ev_es": 1,
+        "attributes": 1
+      }
+    },
+    {
+      "profile_id": "shadow_trap",
+      "label": "暗影刺客 — 陷阱路線",
+      "keep_threshold": 4,
+      "consider_threshold": 2,
+      "weights": {
+        "phys_dmg": 1,
+        "ele_dmg": 2,
+        "chaos_poison": 1,
+        "attack_speed": 1,
+        "crit": 2,
+        "gem_level": 2,
+        "trap_mod": 2,
+        "move_speed": 2,
+        "life": 2,
+        "ele_res": 2,
+        "chaos_res": 1,
+        "spirit": 2,
+        "ev_es": 1,
+        "attributes": 1
+      }
+    }
+  ]
+}
