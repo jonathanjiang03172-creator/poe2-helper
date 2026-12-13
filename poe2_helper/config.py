@@ -24,6 +24,12 @@ class AppConfig:
     highlight_boots: bool = True
     output_dir: str = field(default_factory=lambda: str(default_poe2_dir()))
     cached_version: str = ""
+    client_log_path: str = ""
+    overlay_visible: bool = True
+    overlay_click_through: bool = True
+    overlay_opacity: float = 0.85
+    overlay_x: int = -1
+    overlay_y: int = 40
 
 
 def load_config(path: Path) -> AppConfig:
@@ -43,9 +49,10 @@ def load_config(path: Path) -> AppConfig:
             continue
         val = raw[f.name]
         default_val = kwargs[f.name]
-        # bool is a subclass of int in Python; match exact type cleanly.
         if type(val) is type(default_val):
             kwargs[f.name] = val
+        elif isinstance(default_val, float) and type(val) is int:
+            kwargs[f.name] = float(val)
     return AppConfig(**kwargs)
 
 

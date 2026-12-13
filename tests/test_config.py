@@ -70,5 +70,19 @@ class TestConfig(unittest.TestCase):
             self.assertEqual(cfg.strictness, "1-REGULAR")
 
 
+    def test_phase1_config_loads_with_overlay_defaults_and_int_opacity(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "config.json"
+            p.write_text(
+                json.dumps({"class_id": "shadow", "strictness": "0-SOFT", "overlay_opacity": 1}),
+                encoding="utf-8",
+            )
+            cfg = load_config(p)
+            self.assertEqual(cfg.class_id, "shadow")
+            self.assertEqual(cfg.overlay_opacity, 1.0)
+            self.assertTrue(cfg.overlay_visible)
+            self.assertTrue(cfg.overlay_click_through)
+
+
 if __name__ == "__main__":
     unittest.main()
