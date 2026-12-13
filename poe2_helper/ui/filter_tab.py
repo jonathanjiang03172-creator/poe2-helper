@@ -35,10 +35,12 @@ class FilterTab(ttk.Frame):
         config_path: Path,
         cache_dir: Path,
         auto_check: bool = True,
+        on_save_config=None,
     ) -> None:
         super().__init__(parent, padding=14)
         self._config_path = config_path
         self._cache_dir = cache_dir
+        self._on_save_config = on_save_config
         self._latest_version = ""
         self._busy = False
         self._ui_queue: queue.Queue = queue.Queue()
@@ -270,8 +272,11 @@ class FilterTab(ttk.Frame):
             cached_version=ver,
         )
 
-    def save_current_config(self) -> None:
-        save_config(self._config_path, self.get_current_config())
+    def save_current_config(self, cfg: AppConfig | None = None) -> None:
+        if self._on_save_config is not None:
+            self._on_save_config(cfg)
+            return
+        save_config(self._config_path, cfg or self.get_current_config())
 
     def _set_busy(self, busy: bool, status: str | None = None) -> None:
         self._busy = busy
@@ -324,12 +329,14 @@ class FilterTab(ttk.Frame):
                 latest = fetch_latest_version()
                 _, downloaded_ver = download_strictness(strictness, self._cache_dir)
                 cfg.cached_version = downloaded_ver
-                save_config(self._config_path, cfg)
+                if self._on_save_config is None:
+                    save_config(self._config_path, cfg)
 
-                def ok(lat=latest, dver=downloaded_ver):
+                def ok(lat=latest, dver=downloaded_ver, c=cfg):
                     self._latest_version = lat or dver
                     self.remote_ver_var.set(self._latest_version)
                     self.local_ver_var.set(dver)
+                    self.save_current_config(c)
                     self._set_busy(False, f"底層已更新至 v{dver}，可按「套用並產生過濾器」輸出")
 
                 self._post_ui(ok)
@@ -364,12 +371,14 @@ class FilterTab(ttk.Frame):
         final_text = compose_filter(base_text, cfg, base_version=ver)
         written = write_active_filter(Path(cfg.output_dir), final_text)
         cfg.cached_version = ver
-        save_config(self._config_path, cfg)
+        if self._on_save_config is None:
+            save_config(self._config_path, cfg)
         return written, ver, used_offline_cache
 
     def apply_sync(self, force_download: bool = False) -> Path:
         cfg = self.get_current_config()
         written, _, _ = self.apply_from_config(cfg, force_download=force_download)
+        self.save_current_config(cfg)
         return written
 
     def apply_async(self) -> None:
@@ -393,11 +402,12 @@ class FilterTab(ttk.Frame):
                     cfg, force_download=need_download
                 )
 
-                def ok(w=written, v=new_ver, offline=used_offline_cache):
+                def ok(w=written, v=new_ver, offline=used_offline_cache, c=cfg):
                     if v:
                         self.local_ver_var.set(v)
                         if not self._latest_version:
                             self.remote_ver_var.set(v)
+                    self.save_current_config(c)
                     if offline:
                         status = f"離線改用本機快取 v{v}，已產生 {w.name} — 請回遊戲設定按「重新載入」"
                     else:
