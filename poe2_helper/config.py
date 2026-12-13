@@ -28,6 +28,7 @@ class AppConfig:
     overlay_visible: bool = True
     overlay_click_through: bool = True
     overlay_opacity: float = 0.85
+    overlay_font_size: int = 12
     overlay_x: int = -1
     overlay_y: int = 40
     affix_watch_enabled: bool = True

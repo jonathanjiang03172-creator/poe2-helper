@@ -13,7 +13,12 @@ from poe2_helper.campaign_data import (
 )
 from poe2_helper.config import AppConfig
 from poe2_helper.log_watcher import ClientLogWatcher, ZoneEvent, detect_client_log
-from poe2_helper.ui.overlay import CampaignOverlay
+from poe2_helper.ui.overlay import (
+    CampaignOverlay,
+    MAX_OVERLAY_FONT_SIZE,
+    MIN_OVERLAY_FONT_SIZE,
+    clamp_overlay_font_size,
+)
 
 _ACT_LABELS = [f"第 {i} 章" for i in range(1, 7)]
 _POLL_INTERVAL_MS = 400
@@ -47,6 +52,7 @@ class CampaignTab(ttk.Frame):
         self.click_through_var = tk.BooleanVar(value=cfg.overlay_click_through)
         self.opacity_var = tk.DoubleVar(value=max(0.4, min(1.0, cfg.overlay_opacity)))
         self.opacity_label_var = tk.StringVar(value=f"{int(round(self.opacity_var.get() * 100))}%")
+        self.font_size_var = tk.IntVar(value=clamp_overlay_font_size(cfg.overlay_font_size))
         self.current_zone_var = tk.StringVar(value="尚未偵測到地圖（請確認 Client.txt 路徑）")
         self.act_var = tk.StringVar(value=_ACT_LABELS[0])
         self._overlay_pos: tuple[int, int] = (cfg.overlay_x, cfg.overlay_y)
@@ -60,6 +66,7 @@ class CampaignTab(ttk.Frame):
             opacity=self.opacity_var.get(),
             visible=cfg.overlay_visible,
             click_through=cfg.overlay_click_through,
+            font_size=self.font_size_var.get(),
             on_position_changed=self._on_overlay_moved,
         )
         if cfg.overlay_x != -1:
@@ -128,6 +135,22 @@ class CampaignTab(ttk.Frame):
         )
         scale.grid(row=1, column=1, columnspan=2, sticky="ew", pady=(8, 0), padx=(0, 8))
         ttk.Label(ov_frame, textvariable=self.opacity_label_var, width=5).grid(row=1, column=3, sticky="w", pady=(8, 0))
+
+        ttk.Label(ov_frame, text="字體大小：").grid(row=2, column=0, sticky="w", pady=(8, 0))
+        font_box = ttk.Frame(ov_frame)
+        font_box.grid(row=2, column=1, columnspan=3, sticky="w", pady=(8, 0))
+        font_spin = ttk.Spinbox(
+            font_box,
+            from_=MIN_OVERLAY_FONT_SIZE,
+            to=MAX_OVERLAY_FONT_SIZE,
+            textvariable=self.font_size_var,
+            width=5,
+            command=self._on_font_size_changed,
+        )
+        font_spin.pack(side="left")
+        font_spin.bind("<FocusOut>", lambda _e: self._on_font_size_changed())
+        font_spin.bind("<Return>", lambda _e: self._on_font_size_changed())
+        ttk.Label(font_box, text="pt（預設 12）").pack(side="left", padx=(6, 0))
 
         # --- Act permanent rewards checklist ---
         chk_frame = ttk.LabelFrame(self, text="章節永久獎勵進度清單（打勾會自動同步浮窗）", padding=10)
@@ -214,6 +237,16 @@ class CampaignTab(ttk.Frame):
         self.opacity_label_var.set(f"{int(round(alpha * 100))}%")
         self.overlay.set_opacity(alpha)
 
+    def _on_font_size_changed(self, _val=None) -> None:
+        try:
+            raw = int(self.font_size_var.get())
+        except (tk.TclError, ValueError):
+            raw = self.overlay.font_size
+        clamped = clamp_overlay_font_size(raw)
+        self.font_size_var.set(clamped)
+        self.overlay.set_font_size(clamped)
+        self._trigger_save()
+
     def _on_overlay_moved(self, x: int, y: int) -> None:
         self._overlay_pos = (x, y)
         self._trigger_save()
@@ -295,6 +328,11 @@ class CampaignTab(ttk.Frame):
         cfg.overlay_visible = bool(self.overlay_visible_var.get())
         cfg.overlay_click_through = bool(self.click_through_var.get())
         cfg.overlay_opacity = round(float(self.opacity_var.get()), 2)
+        try:
+            font_size = int(self.font_size_var.get())
+        except (tk.TclError, ValueError):
+            font_size = self.overlay.font_size
+        cfg.overlay_font_size = clamp_overlay_font_size(font_size)
         cfg.overlay_x = int(self._overlay_pos[0])
         cfg.overlay_y = int(self._overlay_pos[1])
         return cfg

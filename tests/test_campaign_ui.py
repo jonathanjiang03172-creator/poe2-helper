@@ -68,11 +68,46 @@ class TestCampaignUI(unittest.TestCase):
             )
             try:
                 app.campaign_tab.opacity_var.set(0.7)
+                app.campaign_tab.font_size_var.set(15)
+                app.campaign_tab._on_font_size_changed()
                 app.filter_tab.save_current_config()
                 loaded = load_config(root / "config.json")
                 self.assertEqual(loaded.client_log_path, str(log_file))
                 self.assertAlmostEqual(loaded.overlay_opacity, 0.7, places=2)
+                self.assertEqual(loaded.overlay_font_size, 15)
                 self.assertEqual(loaded.class_id, "shadow")
+            finally:
+                app.destroy()
+                del app
+                gc.collect()
+
+    def test_overlay_font_size_defaults_larger_and_updates_labels_and_width(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            app = Poe2HelperApp(
+                data_dir=root,
+                auto_check=False,
+                enable_hotkeys=False,
+                client_log_override=root / "Client.txt",
+            )
+            try:
+                ov = app.campaign_tab.overlay
+                self.assertEqual(ov.font_size, 12)
+                self.assertEqual(app.campaign_tab.font_size_var.get(), 12)
+                default_width = ov._card_width
+                self.assertGreater(default_width, 360)
+
+                ov.set_font_size(16)
+                self.assertEqual(ov.font_size, 16)
+                self.assertGreater(ov._card_width, default_width)
+                self.assertIn("17", str(ov._title_lbl.cget("font")))
+                self.assertIn("16", str(ov._tip_lbl.cget("font")))
+
+                # Out-of-range values clamp cleanly
+                app.campaign_tab.font_size_var.set(99)
+                app.campaign_tab._on_font_size_changed()
+                self.assertEqual(ov.font_size, 20)
+                self.assertEqual(app.campaign_tab.font_size_var.get(), 20)
             finally:
                 app.destroy()
                 del app

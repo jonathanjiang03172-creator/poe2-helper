@@ -80,6 +80,7 @@ class TestConfig(unittest.TestCase):
             cfg = load_config(p)
             self.assertEqual(cfg.class_id, "shadow")
             self.assertEqual(cfg.overlay_opacity, 1.0)
+            self.assertEqual(cfg.overlay_font_size, 12)
             self.assertTrue(cfg.overlay_visible)
             self.assertTrue(cfg.overlay_click_through)
             self.assertTrue(cfg.affix_watch_enabled)

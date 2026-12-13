@@ -17,7 +17,18 @@ _FG_MUTED = "#94A3B8"
 _FG_REWARD_TODO = "#FBBF24"
 _FG_REWARD_DONE = "#4ADE80"
 _FG_BOSS = "#FCA5A5"
-_CARD_WIDTH = 360
+_BASE_CARD_WIDTH = 360
+MIN_OVERLAY_FONT_SIZE = 9
+MAX_OVERLAY_FONT_SIZE = 20
+DEFAULT_OVERLAY_FONT_SIZE = 12
+
+
+def clamp_overlay_font_size(size: int) -> int:
+    return max(MIN_OVERLAY_FONT_SIZE, min(MAX_OVERLAY_FONT_SIZE, int(size)))
+
+
+def _card_width_for_font(font_size: int) -> int:
+    return max(_BASE_CARD_WIDTH, _BASE_CARD_WIDTH + (font_size - MIN_OVERLAY_FONT_SIZE) * 32)
 
 
 class CampaignOverlay(tk.Toplevel):
@@ -31,6 +42,7 @@ class CampaignOverlay(tk.Toplevel):
         opacity: float = 0.85,
         visible: bool = True,
         click_through: bool = True,
+        font_size: int = DEFAULT_OVERLAY_FONT_SIZE,
         on_position_changed: Callable[[int, int], None] | None = None,
     ) -> None:
         super().__init__(parent)
@@ -38,6 +50,8 @@ class CampaignOverlay(tk.Toplevel):
         self._click_through = click_through
         self._visible = visible
         self._opacity = max(0.35, min(1.0, float(opacity)))
+        self._font_size = clamp_overlay_font_size(font_size)
+        self._card_width = _card_width_for_font(self._font_size)
         self._drag_origin: tuple[int, int] | None = None
 
         self.overrideredirect(True)
@@ -61,8 +75,25 @@ class CampaignOverlay(tk.Toplevel):
         else:
             self.after(50, self._apply_click_through_flag)
 
+    @property
+    def font_size(self) -> int:
+        return self._font_size
+
+    def _font_specs(self) -> dict[str, tuple]:
+        fs = self._font_size
+        return {
+            "title": ("Microsoft JhengHei UI", fs + 1, "bold"),
+            "badge": ("Microsoft JhengHei UI", max(8, fs - 2)),
+            "reward": ("Microsoft JhengHei UI", fs, "bold"),
+            "body": ("Microsoft JhengHei UI", fs),
+        }
+
     def _build_ui(self) -> None:
-        inner = tk.Frame(self, bg=_BG, padx=12, pady=10)
+        fonts = self._font_specs()
+        body_wrap = self._card_width - 28
+        title_wrap = max(180, self._card_width - 125)
+
+        inner = tk.Frame(self, bg=_BG, padx=14, pady=12)
         inner.pack(fill="both", expand=True, padx=1, pady=1)
 
         header = tk.Frame(inner, bg=_BG)
@@ -73,8 +104,10 @@ class CampaignOverlay(tk.Toplevel):
             textvariable=self.title_var,
             bg=_BG,
             fg=_FG_TITLE,
-            font=("Microsoft JhengHei UI", 10, "bold"),
+            font=fonts["title"],
             anchor="w",
+            justify="left",
+            wraplength=title_wrap,
         )
         self._title_lbl.pack(side="left", fill="x", expand=True)
 
@@ -83,7 +116,7 @@ class CampaignOverlay(tk.Toplevel):
             textvariable=self.badge_var,
             bg=_BG,
             fg=_FG_MUTED,
-            font=("Microsoft JhengHei UI", 8),
+            font=fonts["badge"],
             anchor="e",
         )
         self._badge_lbl.pack(side="right", padx=(8, 0))
@@ -93,10 +126,10 @@ class CampaignOverlay(tk.Toplevel):
             textvariable=self.reward_var,
             bg=_BG,
             fg=_FG_REWARD_TODO,
-            font=("Microsoft JhengHei UI", 9, "bold"),
+            font=fonts["reward"],
             anchor="w",
             justify="left",
-            wraplength=_CARD_WIDTH - 28,
+            wraplength=body_wrap,
         )
         self._reward_lbl.pack(fill="x", pady=(6, 2))
 
@@ -105,10 +138,10 @@ class CampaignOverlay(tk.Toplevel):
             textvariable=self.boss_var,
             bg=_BG,
             fg=_FG_BOSS,
-            font=("Microsoft JhengHei UI", 9),
+            font=fonts["body"],
             anchor="w",
             justify="left",
-            wraplength=_CARD_WIDTH - 28,
+            wraplength=body_wrap,
         )
 
         self._tip_lbl = tk.Label(
@@ -116,10 +149,10 @@ class CampaignOverlay(tk.Toplevel):
             textvariable=self.tip_var,
             bg=_BG,
             fg=_FG_BODY,
-            font=("Microsoft JhengHei UI", 9),
+            font=fonts["body"],
             anchor="w",
             justify="left",
-            wraplength=_CARD_WIDTH - 28,
+            wraplength=body_wrap,
         )
         self._tip_lbl.pack(fill="x", pady=(2, 0))
 
@@ -129,7 +162,7 @@ class CampaignOverlay(tk.Toplevel):
             w.bind("<ButtonRelease-1>", self._on_drag_end)
 
     def _apply_initial_geometry(self, x: int, y: int) -> None:
-        w = max(_CARD_WIDTH, self.winfo_reqwidth())
+        w = max(self._card_width, self.winfo_reqwidth())
         h = max(110, self.winfo_reqheight())
         primary_w = self.winfo_screenwidth()
         primary_h = self.winfo_screenheight()
@@ -138,19 +171,55 @@ class CampaignOverlay(tk.Toplevel):
             x, y, width=w, height=h, screen_w=vw, screen_h=vh, origin_x=vx, origin_y=vy, primary_w=primary_w
         )
         self.current_pos = (cx, cy)
-        self.geometry(f"{_CARD_WIDTH}x{h}+{cx}+{cy}")
+        self.geometry(f"{self._card_width}x{h}+{cx}+{cy}")
 
     def reset_position(self) -> tuple[int, int]:
         self.update_idletasks()
         h = max(110, self.winfo_reqheight())
         cx, cy = clamp_overlay_position(
-            -1, 40, width=_CARD_WIDTH, height=h, screen_w=self.winfo_screenwidth(), screen_h=self.winfo_screenheight()
+            -1, 40, width=self._card_width, height=h, screen_w=self.winfo_screenwidth(), screen_h=self.winfo_screenheight()
         )
         self.current_pos = (cx, cy)
-        self.geometry(f"+{cx}+{cy}")
+        self.geometry(f"{self._card_width}x{h}+{cx}+{cy}")
         if self._on_position_changed:
             self._on_position_changed(cx, cy)
         return cx, cy
+
+    def set_font_size(self, font_size: int) -> None:
+        self._font_size = clamp_overlay_font_size(font_size)
+        self._card_width = _card_width_for_font(self._font_size)
+        if not self.winfo_exists():
+            return
+        fonts = self._font_specs()
+        body_wrap = self._card_width - 28
+        title_wrap = max(180, self._card_width - 125)
+        self._title_lbl.configure(font=fonts["title"], wraplength=title_wrap)
+        self._badge_lbl.configure(font=fonts["badge"])
+        self._reward_lbl.configure(font=fonts["reward"], wraplength=body_wrap)
+        self._boss_lbl.configure(font=fonts["body"], wraplength=body_wrap)
+        self._tip_lbl.configure(font=fonts["body"], wraplength=body_wrap)
+
+        self.update_idletasks()
+        req_h = max(90, self.winfo_reqheight())
+        primary_w = self.winfo_screenwidth()
+        primary_h = self.winfo_screenheight()
+        vx, vy, vw, vh = get_virtual_screen_bounds(primary_w, primary_h)
+        old_pos = self.current_pos
+        cx, cy = clamp_overlay_position(
+            old_pos[0],
+            old_pos[1],
+            width=self._card_width,
+            height=req_h,
+            screen_w=vw,
+            screen_h=vh,
+            origin_x=vx,
+            origin_y=vy,
+            primary_w=primary_w,
+        )
+        self.current_pos = (cx, cy)
+        self.geometry(f"{self._card_width}x{req_h}+{cx}+{cy}")
+        if self.current_pos != old_pos and self._on_position_changed:
+            self._on_position_changed(cx, cy)
 
     def _on_drag_start(self, event) -> None:
         if self._click_through:
@@ -239,7 +308,7 @@ class CampaignOverlay(tk.Toplevel):
 
         self.update_idletasks()
         req_h = max(90, self.winfo_reqheight())
-        self.geometry(f"{_CARD_WIDTH}x{req_h}")
+        self.geometry(f"{self._card_width}x{req_h}")
 
     def _set_boss(self, boss: str) -> None:
         if boss:
