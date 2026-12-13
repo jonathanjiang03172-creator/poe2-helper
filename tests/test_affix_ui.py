@@ -85,6 +85,77 @@ class TestAffixUI(unittest.TestCase):
                 cfg = load_config(root / "config.json")
                 self.assertEqual(cfg.affix_popup_seconds, 9)
                 self.assertEqual(cfg.class_id, "shadow")
+
+                # Threshold sync: lowering keep below consider updates consider UI var too
+                app.affix_tab.keep_threshold_var.set(1)
+                app.affix_tab.consider_threshold_var.set(3)
+                app.affix_tab._on_threshold_changed()
+                self.assertEqual(app.affix_tab.consider_threshold_var.get(), 1)
+                self.assertEqual(app.affix_tab.settings.consider_threshold, 1)
+            finally:
+                app.destroy()
+                del app
+                gc.collect()
+
+    def test_popup_flips_left_and_up_when_cursor_is_in_bottom_right_corner(self):
+        from poe2_helper.ui.item_popup import compute_popup_position
+
+        x, y = compute_popup_position(
+            cursor_pos=(1880, 1040),
+            mode="cursor",
+            width=380,
+            height=180,
+            vx=0,
+            vy=0,
+            vw=1920,
+            vh=1080,
+            primary_w=1920,
+        )
+        # Popup should sit to the left of and above cursor, not underneath (1880, 1040)
+        self.assertLessEqual(x + 380, 1880)
+        self.assertLessEqual(y + 180, 1040)
+
+    def test_clipboard_poll_handles_tcl_error_and_poe_only_gate(self):
+        import tkinter as tk
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            app = Poe2HelperApp(
+                data_dir=root,
+                auto_check=False,
+                enable_hotkeys=False,
+                client_log_override=root / "Client.txt",
+            )
+            try:
+                # TclError from empty/non-text clipboard is ignored silently
+                with patch.object(app.affix_tab, "clipboard_get", side_effect=tk.TclError("empty")):
+                    app.affix_tab._poll_clipboard()
+
+                # When poe_only=True and PoE2 is not foreground, popup does not open
+                app.affix_tab.poe_only_var.set(True)
+                with patch.object(app.affix_tab, "clipboard_get", return_value=REAL_ZH_DAGGER), patch(
+                    "poe2_helper.ui.affix_tab.is_poe2_foreground", return_value=False
+                ):
+                    app.affix_tab._poll_clipboard()
+                self.assertEqual(app.affix_tab.popup.title_var.get(), "")
+
+                # When PoE2 IS foreground, popup renders cleanly and cancels old timers on rapid copy
+                app.affix_tab._last_clipboard = ""
+                with patch.object(app.affix_tab, "clipboard_get", return_value=REAL_ZH_DAGGER), patch(
+                    "poe2_helper.ui.affix_tab.is_poe2_foreground", return_value=True
+                ):
+                    app.affix_tab._poll_clipboard()
+                first_hide = app.affix_tab.popup._hide_after_id
+                self.assertIsNotNone(first_hide)
+                self.assertIn("玻璃利片", app.affix_tab.popup.title_var.get())
+
+                with patch.object(app.affix_tab, "clipboard_get", return_value=STRONG_BOOTS), patch(
+                    "poe2_helper.ui.affix_tab.is_poe2_foreground", return_value=True
+                ):
+                    app.affix_tab._poll_clipboard()
+                self.assertNotEqual(app.affix_tab.popup._hide_after_id, first_hide)
+                self.assertIn("疾風長靴", app.affix_tab.popup.title_var.get())
             finally:
                 app.destroy()
                 del app

@@ -26,6 +26,30 @@ _VERDICT_STYLES: dict[str, tuple[str, str]] = {
 }
 
 
+def compute_popup_position(
+    cursor_pos: tuple[int, int] | None,
+    mode: str,
+    width: int,
+    height: int,
+    vx: int,
+    vy: int,
+    vw: int,
+    vh: int,
+    primary_w: int,
+    offset: int = 22,
+) -> tuple[int, int]:
+    if mode == "cursor" and cursor_pos is not None:
+        px, py = cursor_pos
+        raw_x = px + offset if (px + offset + width <= vx + vw) else (px - width - offset)
+        raw_y = py + offset if (py + offset + height <= vy + vh) else (py - height - offset)
+    else:
+        raw_x, raw_y = -1, 220
+
+    return clamp_overlay_position(
+        raw_x, raw_y, width=width, height=height, screen_w=vw, screen_h=vh, origin_x=vx, origin_y=vy, primary_w=primary_w
+    )
+
+
 class ItemPopup(tk.Toplevel):
     """Click-through non-focus-stealing popup card showing PoE2 item DPS and affix verdict."""
 
@@ -179,19 +203,21 @@ class ItemPopup(tk.Toplevel):
         primary_h = self.winfo_screenheight()
         vx, vy, vw, vh = get_virtual_screen_bounds(primary_w, primary_h)
 
-        if mode == "cursor":
-            pos = get_cursor_pos()
-            raw_x = (pos[0] + 22) if pos else -1
-            raw_y = (pos[1] + 22) if pos else 220
-        else:
-            raw_x, raw_y = -1, 220
-
-        cx, cy = clamp_overlay_position(
-            raw_x, raw_y, width=_CARD_WIDTH, height=h, screen_w=vw, screen_h=vh, origin_x=vx, origin_y=vy, primary_w=primary_w
+        cx, cy = compute_popup_position(
+            cursor_pos=get_cursor_pos() if mode == "cursor" else None,
+            mode=mode,
+            width=_CARD_WIDTH,
+            height=h,
+            vx=vx,
+            vy=vy,
+            vw=vw,
+            vh=vh,
+            primary_w=primary_w,
         )
         self.geometry(f"{_CARD_WIDTH}x{h}+{cx}+{cy}")
         self.deiconify()
         self.attributes("-topmost", True)
+        self.attributes("-alpha", 0.92)
 
         self._cancel_timers()
         self._click_after_id = self.after(20, self._apply_click_through)

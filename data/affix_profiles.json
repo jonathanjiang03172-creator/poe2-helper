@@ -8,6 +8,7 @@
       "exclude_patterns": ["反射", "Reflect"],
       "patterns": [
         "(?:增加|附加|攻擊附加).*物理傷害",
+        "物理傷害.*增加",
         "(?:increased Physical Damage|Adds\\s+\\d+.*Physical Damage)"
       ]
     },
@@ -19,6 +20,7 @@
       "exclude_patterns": ["反射", "Reflect", "抗性", "Resistance"],
       "patterns": [
         "(?:增加|附加|攻擊附加).*(?:元素傷害|火焰傷害|冰冷傷害|閃電傷害|法術傷害)",
+        "(?:元素傷害|火焰傷害|冰冷傷害|閃電傷害|法術傷害).*增加",
         "(?:increased (?:Elemental|Fire|Cold|Lightning|Spell) Damage|Adds\\s+\\d+.*(?:Fire|Cold|Lightning) Damage)"
       ]
     },
@@ -27,7 +29,7 @@
       "label": "混沌 / 中毒傷害",
       "slots": ["weapon", "armour", "jewelry"],
       "max_matches": 2,
-      "exclude_patterns": ["抗性", "Resistance"],
+      "exclude_patterns": ["抗性", "Resistance", "持續時間", "免疫", "承受", "Duration", "Immune", "taken"],
       "patterns": [
         "(?:混沌傷害|中毒|毒素|持續傷害)",
         "(?:Chaos Damage|Poison|Damage over Time)"
@@ -107,7 +109,9 @@
       "exclude_patterns": [],
       "patterns": [
         "(?:火焰抗性|冰冷抗性|閃電抗性|全部元素抗性|所有元素抗性)",
-        "(?:Fire|Cold|Lightning|all Elemental) Resistance"
+        "(?:火焰|冰冷|閃電)(?:與|和).*(?:火焰|冰冷|閃電)抗性",
+        "(?:Fire|Cold|Lightning|all Elemental) Resistance",
+        "(?:Fire|Cold|Lightning)\\s+and\\s+(?:Fire|Cold|Lightning)\\s+Resistances?"
       ]
     },
     {
@@ -137,7 +141,7 @@
       "label": "閃避值 / 能量護盾",
       "slots": ["boots", "armour", "jewelry"],
       "max_matches": 2,
-      "exclude_patterns": [],
+      "exclude_patterns": ["充能", "Recharge"],
       "patterns": [
         "(?:閃避值|能量護盾)",
         "(?:Evasion Rating|Energy Shield)"

@@ -124,6 +124,8 @@ class AffixTab(ttk.Frame):
             command=self._trigger_config_save,
         )
         sec_spin.grid(row=0, column=5, sticky="w")
+        sec_spin.bind("<FocusOut>", lambda _e: self._trigger_config_save())
+        sec_spin.bind("<Return>", lambda _e: self._trigger_config_save())
 
         # --- Profile & thresholds ---
         prof_frame = ttk.LabelFrame(self, text="流派規則與留／拆門檻", padding=10)
@@ -142,24 +144,30 @@ class AffixTab(ttk.Frame):
         prof_cb.bind("<<ComboboxSelected>>", self._on_profile_changed)
 
         ttk.Label(prof_frame, text="留 ≥").grid(row=0, column=2, sticky="w")
-        ttk.Spinbox(
+        keep_spin = ttk.Spinbox(
             prof_frame,
             from_=1,
             to=12,
             textvariable=self.keep_threshold_var,
             width=4,
             command=self._on_threshold_changed,
-        ).grid(row=0, column=3, sticky="w", padx=(2, 10))
+        )
+        keep_spin.grid(row=0, column=3, sticky="w", padx=(2, 10))
+        keep_spin.bind("<FocusOut>", lambda _e: self._on_threshold_changed())
+        keep_spin.bind("<Return>", lambda _e: self._on_threshold_changed())
 
         ttk.Label(prof_frame, text="考慮 ≥").grid(row=0, column=4, sticky="w")
-        ttk.Spinbox(
+        consider_spin = ttk.Spinbox(
             prof_frame,
             from_=1,
             to=10,
             textvariable=self.consider_threshold_var,
             width=4,
             command=self._on_threshold_changed,
-        ).grid(row=0, column=5, sticky="w", padx=(2, 12))
+        )
+        consider_spin.grid(row=0, column=5, sticky="w", padx=(2, 12))
+        consider_spin.bind("<FocusOut>", lambda _e: self._on_threshold_changed())
+        consider_spin.bind("<Return>", lambda _e: self._on_threshold_changed())
 
         ttk.Button(prof_frame, text="重設預設", command=self._reset_profile_defaults).grid(row=0, column=6, sticky="e")
 
@@ -228,6 +236,8 @@ class AffixTab(ttk.Frame):
             consider = max(1, min(keep, int(self.consider_threshold_var.get())))
         except (tk.TclError, ValueError):
             return
+        self.keep_threshold_var.set(keep)
+        self.consider_threshold_var.set(consider)
         self.settings.keep_threshold = keep
         self.settings.consider_threshold = consider
         save_affix_settings(self._settings_path, self.settings)

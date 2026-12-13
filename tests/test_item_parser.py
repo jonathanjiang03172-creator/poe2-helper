@@ -141,6 +141,60 @@ class TestItemParser(unittest.TestCase):
         unid = parse_item_text(UNID_RARE)
         self.assertTrue(unid.unidentified)
 
+    def test_fractured_header_resets_tier_and_sceptre_meta_and_unique_flavor_excluded(self):
+        fractured = """物品種類: 匕首
+稀有度: 稀有
+夜刃
+玻璃利片
+--------
+物理傷害: 10 到 20
+每秒攻擊次數: 1.50
+--------
+物品等級: 30
+--------
+{ 前綴 "殘酷的"(階層：2) — 傷害,物理 }
+物理傷害增加 80(70-89)%
+{ 破裂後綴 "迅捷之"(階層：1) — 攻擊,速度 }
+攻擊速度增加 20(18-22)%
+{ 未知自訂標頭 }
++10 敏捷"""
+        it = parse_item_text(fractured)
+        self.assertEqual(it.mods[0].tier, 2)
+        self.assertEqual(it.mods[1].tier, 1)
+        self.assertEqual(it.mods[1].affix_type, "suffix")
+        self.assertIsNone(it.mods[2].tier)
+        self.assertEqual(it.mods[2].affix_type, "")
+
+        sceptre = """物品種類: 權杖
+稀有度: 普通
+神聖權杖
+--------
+精魂: 100
+--------
+需求: 等級 10
+--------
+物品等級: 12
+--------
+賦予技能: 等級 4 骷髏戰士"""
+        sc = parse_item_text(sceptre)
+        self.assertEqual(sc.mods, [])
+
+        unique_chest = """物品種類: 胸甲
+稀有度: 傳奇
+幽魂裹屍布
+襯墊背心
+--------
+閃避值: 120
+--------
+物品等級: 40
+--------
++50 最大生命
+--------
+連精魂都無法逃脫它的束縛。"""
+        uq = parse_item_text(unique_chest)
+        self.assertEqual(len(uq.mods), 1)
+        self.assertEqual(uq.mods[0].cleaned, "+50 最大生命")
+
 
 if __name__ == "__main__":
     unittest.main()

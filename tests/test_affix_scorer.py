@@ -113,6 +113,47 @@ class TestAffixScorer(unittest.TestCase):
             p.write_bytes(b"\xff\xfe{bad")
             self.assertEqual(load_affix_settings(p).profile_id, "shadow_leveling")
 
+    def test_corrupt_profiles_json_recovers_with_builtin_defaults_and_tight_regexes(self):
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "affix_profiles.json"
+            bad.write_bytes(b"\xff\xfe not json")
+            rules, profiles = load_affix_catalog(bad)
+            self.assertIn("shadow_leveling", profiles)
+            self.assertIn("life", rules)
+
+        rules, profiles = load_affix_catalog(default_profiles_path())
+        prof = profiles["shadow_leveling"]
+
+        # Post-positioned phys damage & dual-element resist should match;
+        # poison duration/immunity and ES recharge speed must NOT false-positive.
+        sample = """物品種類: 胸甲
+稀有度: 稀有
+測試甲
+--------
+閃避值: 50
+--------
+物品等級: 35
+--------
++15% 火焰與冰冷抗性
+縮短你身上的中毒持續時間 30%
+能量護盾充能速度增加 25%"""
+        res = evaluate_item(parse_item_text(sample), rules, prof.weights, prof.keep_threshold, prof.consider_threshold)
+        matched_ids = [m.rule_id for m in res.matches]
+        self.assertEqual(matched_ids, ["ele_res"])
+
+        post_phys = """物品種類: 匕首
+稀有度: 魔法
+測試匕首
+--------
+物理傷害: 15 到 30
+每秒攻擊次數: 1.60
+--------
+物品等級: 20
+--------
+物理傷害增加 85%"""
+        res2 = evaluate_item(parse_item_text(post_phys), rules, prof.weights, prof.keep_threshold, prof.consider_threshold)
+        self.assertEqual([m.rule_id for m in res2.matches], ["phys_dmg"])
+
 
 if __name__ == "__main__":
     unittest.main()

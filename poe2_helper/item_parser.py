@@ -5,7 +5,8 @@ _RANGE_PAIR_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:到|至|-|–)\s*(\d+(?:\.\d+
 _ROLL_ANNOTATION_RE = re.compile(r"\(\s*\d+(?:\.\d+)?\s*(?:-|–|~|到|至)\s*\d+(?:\.\d+)?\s*\)")
 _FIRST_NUM_RE = re.compile(r"(\d+(?:\.\d+)?)")
 _MOD_HEADER_RE = re.compile(
-    r"^\{\s*(前綴|後綴|固定詞綴|Prefix|Suffix|Implicit)\b.*\}$",
+    r"^\{\s*(?:(?:破裂|褻瀆|工藝|附魔|Fractured|Desecrated|Crafted|Enchant)\s*)*"
+    r"(前綴|後綴|固定詞綴|Prefix|Suffix|Implicit)\b.*\}$",
     re.IGNORECASE,
 )
 _MOD_TIER_RE = re.compile(r"(?:階層|Tier)\s*[：:]\s*(\d+)", re.IGNORECASE)
@@ -34,11 +35,13 @@ _META_PREFIXES = (
     "物理傷害:", "元素傷害:", "火焰傷害:", "冰冷傷害:", "閃電傷害:", "混沌傷害:",
     "暴擊率:", "暴擊機率:", "每秒攻擊次數:", "攻擊速度:", "武器範圍:",
     "閃避值:", "能量護盾:", "護甲:", "護甲值:", "格擋機率:", "格擋率:", "堆疊數量:",
+    "精魂:", "賦予技能:", "賜予技能:", "備註:",
     "item class:", "rarity:", "item level:", "quality:", "requirements:", "sockets:",
     "physical damage:", "elemental damage:", "fire damage:", "cold damage:",
     "lightning damage:", "chaos damage:", "critical hit chance:", "critical strike chance:",
     "attacks per second:", "weapon range:", "evasion rating:", "energy shield:",
     "armour:", "block chance:", "stack size:",
+    "spirit:", "grants skill:", "note:",
 )
 _SKIP_EXACT = {
     "未鑑定", "已汙染", "已腐化", "已複製",
@@ -207,6 +210,18 @@ def parse_item_text(text: str) -> ParsedItem | None:
         if not seen_ilvl_or_mods_start and slot_group == "other":
             continue
 
+        # Skip Unique flavor-text prose sections (no digits, no mod headers, no implicit/fractured markers)
+        if rarity.strip().lower() in ("傳奇", "unique"):
+            has_mod_signal = any(
+                re.search(r"\d", ln)
+                or (ln.startswith("{") and ln.endswith("}"))
+                or "(implicit)" in ln.lower()
+                or "(fractured)" in ln.lower()
+                for ln in sec
+            )
+            if not has_mod_signal:
+                continue
+
         pending_tier: int | None = None
         pending_type = ""
         pending_implicit = False
@@ -230,6 +245,10 @@ def parse_item_text(text: str) -> ParsedItem | None:
                 pending_tier = int(tm.group(1)) if tm else None
                 continue
             if ln.startswith("{") and ln.endswith("}"):
+                # Reset pending metadata so unrecognized headers never bleed previous tier/type
+                pending_tier = None
+                pending_type = ""
+                pending_implicit = False
                 continue
             if "(implicit)" in low:
                 pending_implicit = True

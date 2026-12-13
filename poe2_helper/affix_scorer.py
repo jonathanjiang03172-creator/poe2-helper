@@ -59,42 +59,70 @@ def default_profiles_path() -> Path:
     return Path(__file__).resolve().parent.parent / "data" / "affix_profiles.json"
 
 
-def load_affix_catalog(path: Path) -> tuple[dict[str, AffixRule], dict[str, BuildProfile]]:
-    if not path.exists():
-        return {}, {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}, {}
-    if not isinstance(raw, dict):
-        return {}, {}
+def _builtin_fallback_catalog() -> tuple[dict[str, AffixRule], dict[str, BuildProfile]]:
+    fallback_raw = {
+        "rules": [
+            {"rule_id": "phys_dmg", "label": "物理傷害", "slots": ["weapon", "armour", "jewelry"], "max_matches": 2,
+             "exclude_patterns": ["反射", "Reflect"], "patterns": ["(?:增加|附加).*物理傷害", "物理傷害.*增加", "Physical Damage"]},
+            {"rule_id": "attack_speed", "label": "攻擊 / 施放速度", "slots": ["weapon", "armour", "jewelry"], "max_matches": 1,
+             "exclude_patterns": [], "patterns": ["(?:攻擊|施放|施法)速度", "(?:Attack|Cast) Speed"]},
+            {"rule_id": "crit", "label": "暴擊率 / 暴擊傷害", "slots": ["weapon", "armour", "jewelry"], "max_matches": 2,
+             "exclude_patterns": ["承受", "taken"], "patterns": ["暴擊(?:率|機率|傷害)", "Critical"]},
+            {"rule_id": "move_speed", "label": "移動速度（鞋子）", "slots": ["boots"], "max_matches": 1,
+             "exclude_patterns": [], "patterns": ["移動速度", "Movement Speed"]},
+            {"rule_id": "life", "label": "最大生命", "slots": ["boots", "armour", "jewelry"], "max_matches": 1,
+             "exclude_patterns": ["回復", "再生", "偷取", "擊殺", "Regen", "Leech", "on Kill"], "patterns": ["最大生命", "Maximum Life"]},
+            {"rule_id": "ele_res", "label": "元素抗性", "slots": ["boots", "armour", "jewelry"], "max_matches": 3,
+             "exclude_patterns": [], "patterns": ["(?:火焰|冰冷|閃電|全部元素|所有元素)抗性", "(?:Fire|Cold|Lightning|all Elemental) Resistance"]},
+            {"rule_id": "spirit", "label": "精魂", "slots": ["weapon", "armour", "jewelry"], "max_matches": 1,
+             "exclude_patterns": [], "patterns": ["精魂", "\\bSpirit\\b"]},
+        ],
+        "profiles": [
+            {
+                "profile_id": "shadow_leveling",
+                "label": "暗影刺客 — 拓荒通用（內建備援）",
+                "keep_threshold": 4,
+                "consider_threshold": 2,
+                "weights": {"phys_dmg": 2, "attack_speed": 2, "crit": 2, "move_speed": 2, "life": 2, "ele_res": 2, "spirit": 2},
+            }
+        ],
+    }
+    return _parse_catalog_dict(fallback_raw)
 
+
+def _parse_catalog_dict(raw: dict) -> tuple[dict[str, AffixRule], dict[str, BuildProfile]]:
     rules: dict[str, AffixRule] = {}
-    for entry in raw.get("rules", []):
+    for entry in raw.get("rules", []) if isinstance(raw.get("rules"), list) else []:
         if not isinstance(entry, dict):
             continue
         rid = entry.get("rule_id")
         if not isinstance(rid, str) or not rid.strip():
             continue
+        pats_raw = entry.get("patterns", [])
+        ex_raw = entry.get("exclude_patterns", [])
+        slots_raw = entry.get("slots", [])
+        if not (isinstance(pats_raw, list) and isinstance(ex_raw, list) and isinstance(slots_raw, list)):
+            continue
+        max_m = entry.get("max_matches", 1)
+        if type(max_m) is not int:
+            max_m = 1
         try:
-            pats = tuple(re.compile(p, re.IGNORECASE) for p in entry.get("patterns", []) if isinstance(p, str))
-            ex_pats = tuple(
-                re.compile(p, re.IGNORECASE) for p in entry.get("exclude_patterns", []) if isinstance(p, str)
-            )
-            slots = tuple(str(s) for s in entry.get("slots", []))
+            pats = tuple(re.compile(p, re.IGNORECASE) for p in pats_raw if isinstance(p, str))
+            ex_pats = tuple(re.compile(p, re.IGNORECASE) for p in ex_raw if isinstance(p, str))
+            slots = tuple(str(s) for s in slots_raw if isinstance(s, str))
             rules[rid] = AffixRule(
                 rule_id=rid,
                 label=str(entry.get("label", rid)),
                 slots=slots,
                 patterns=pats,
                 exclude_patterns=ex_pats,
-                max_matches=max(1, int(entry.get("max_matches", 1))),
+                max_matches=max(1, max_m),
             )
-        except (re.error, TypeError, ValueError):
+        except re.error:
             continue
 
     profiles: dict[str, BuildProfile] = {}
-    for entry in raw.get("profiles", []):
+    for entry in raw.get("profiles", []) if isinstance(raw.get("profiles"), list) else []:
         if not isinstance(entry, dict):
             continue
         pid = entry.get("profile_id")
@@ -102,21 +130,37 @@ def load_affix_catalog(path: Path) -> tuple[dict[str, AffixRule], dict[str, Buil
             continue
         weights_raw = entry.get("weights", {})
         weights = (
-            {str(k): int(v) for k, v in weights_raw.items() if isinstance(v, int) and not isinstance(v, bool)}
+            {str(k): v for k, v in weights_raw.items() if type(v) is int}
             if isinstance(weights_raw, dict)
             else {}
         )
-        try:
-            profiles[pid] = BuildProfile(
-                profile_id=pid,
-                label=str(entry.get("label", pid)),
-                keep_threshold=max(1, int(entry.get("keep_threshold", 4))),
-                consider_threshold=max(1, int(entry.get("consider_threshold", 2))),
-                weights=weights,
-            )
-        except (TypeError, ValueError):
-            continue
+        keep_t = entry.get("keep_threshold", 4)
+        consider_t = entry.get("consider_threshold", 2)
+        keep_val = max(1, keep_t) if type(keep_t) is int else 4
+        consider_val = max(1, min(keep_val, consider_t)) if type(consider_t) is int else min(keep_val, 2)
+        profiles[pid] = BuildProfile(
+            profile_id=pid,
+            label=str(entry.get("label", pid)),
+            keep_threshold=keep_val,
+            consider_threshold=consider_val,
+            weights=weights,
+        )
 
+    return rules, profiles
+
+
+def load_affix_catalog(path: Path) -> tuple[dict[str, AffixRule], dict[str, BuildProfile]]:
+    if not path.exists():
+        return _builtin_fallback_catalog()
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return _builtin_fallback_catalog()
+    if not isinstance(raw, dict):
+        return _builtin_fallback_catalog()
+    rules, profiles = _parse_catalog_dict(raw)
+    if not rules or not profiles:
+        return _builtin_fallback_catalog()
     return rules, profiles
 
 
@@ -142,10 +186,14 @@ def load_affix_settings(path: Path) -> AffixSettings:
             if isinstance(k, str) and type(v) is int and 0 <= v <= 2:
                 overrides[k] = v
 
+    keep_val = keep if type(keep) is int and keep >= 1 else defaults.keep_threshold
+    consider_val = consider if type(consider) is int and consider >= 1 else defaults.consider_threshold
+    consider_val = min(keep_val, consider_val)
+
     return AffixSettings(
         profile_id=pid if isinstance(pid, str) and pid.strip() else defaults.profile_id,
-        keep_threshold=keep if type(keep) is int and keep >= 1 else defaults.keep_threshold,
-        consider_threshold=consider if type(consider) is int and consider >= 1 else defaults.consider_threshold,
+        keep_threshold=keep_val,
+        consider_threshold=consider_val,
         weight_overrides=overrides,
     )
 
