@@ -30,6 +30,10 @@ class AppConfig:
     overlay_opacity: float = 0.85
     overlay_x: int = -1
     overlay_y: int = 40
+    affix_watch_enabled: bool = True
+    affix_poe_only: bool = True
+    affix_popup_mode: str = "cursor"
+    affix_popup_seconds: int = 6
 
 
 def load_config(path: Path) -> AppConfig:

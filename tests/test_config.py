@@ -82,6 +82,10 @@ class TestConfig(unittest.TestCase):
             self.assertEqual(cfg.overlay_opacity, 1.0)
             self.assertTrue(cfg.overlay_visible)
             self.assertTrue(cfg.overlay_click_through)
+            self.assertTrue(cfg.affix_watch_enabled)
+            self.assertTrue(cfg.affix_poe_only)
+            self.assertEqual(cfg.affix_popup_mode, "cursor")
+            self.assertEqual(cfg.affix_popup_seconds, 6)
 
 
 if __name__ == "__main__":

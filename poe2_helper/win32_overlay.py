@@ -94,6 +94,54 @@ def set_window_click_through(hwnd: int, enabled: bool) -> bool:
         return False
 
 
+def get_cursor_pos() -> tuple[int, int] | None:
+    if sys.platform != "win32":
+        return None
+    try:
+        from ctypes import wintypes
+
+        pt = wintypes.POINT()
+        if ctypes.windll.user32.GetCursorPos(ctypes.byref(pt)):
+            return int(pt.x), int(pt.y)
+    except Exception:
+        pass
+    return None
+
+
+def get_foreground_window_title() -> str:
+    if sys.platform != "win32":
+        return ""
+    try:
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return ""
+        user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+        user32.GetWindowTextLengthW.restype = ctypes.c_int
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length <= 0:
+            return ""
+        buf = ctypes.create_unicode_buffer(length + 1)
+        user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        user32.GetWindowTextW.restype = ctypes.c_int
+        user32.GetWindowTextW(hwnd, buf, length + 1)
+        return buf.value
+    except Exception:
+        return ""
+
+
+def is_poe2_window_title(title: str) -> bool:
+    norm = title.strip().lower()
+    return norm in ("path of exile 2", "流亡黯道 2", "流亡黯道2")
+
+
+def is_poe2_foreground() -> bool:
+    return is_poe2_window_title(get_foreground_window_title())
+
+
 class HotkeyManager:
     """Registers Windows global hotkeys (F7/F8) on a dedicated Win32 message thread."""
 

@@ -11,6 +11,8 @@ from poe2_helper.win32_overlay import (
     WS_EX_TRANSPARENT,
     HotkeyManager,
     clamp_overlay_position,
+    get_cursor_pos,
+    is_poe2_window_title,
     set_window_click_through,
 )
 
@@ -90,6 +92,17 @@ class TestWin32Overlay(unittest.TestCase):
                 mgr2.stop()
                 vk_codes = [c.args[3] for c in mock_reg.call_args_list]
                 self.assertEqual(vk_codes, [0x76, 0x77])
+
+    def test_is_poe2_window_title_and_get_cursor_pos(self):
+        self.assertTrue(is_poe2_window_title("Path of Exile 2"))
+        self.assertTrue(is_poe2_window_title("流亡黯道 2"))
+        self.assertTrue(is_poe2_window_title("流亡黯道2"))
+        self.assertFalse(is_poe2_window_title("Google Chrome"))
+        self.assertFalse(is_poe2_window_title("PoE2 輔助工具 — 過濾器管理"))
+        if sys.platform == "win32":
+            pos = get_cursor_pos()
+            self.assertIsNotNone(pos)
+            self.assertEqual(len(pos), 2)
 
 
 if __name__ == "__main__":
