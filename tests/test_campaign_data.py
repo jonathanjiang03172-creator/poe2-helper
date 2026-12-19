@@ -91,6 +91,63 @@ class TestCampaignData(unittest.TestCase):
             },
         )
 
+    def test_act5_and_act6_zones_and_permanent_rewards_match_poe2_1_0(self):
+        zones = load_campaign_zones(default_zones_path())
+
+        # Key Act 5 Client.txt area_ids
+        self.assertEqual(zones["G5_1"].name_en, "Oriath Harbour")
+        self.assertEqual(zones["G5_town"].name_en, "The Hideaway")
+        self.assertTrue(zones["G5_town"].is_town)
+        self.assertEqual(zones["G5_2"].name_en, "Slums of Theopolis")
+        self.assertEqual(zones["G5_3_1"].name_en, "The Cisterns")
+        self.assertEqual(zones["G5_4"].name_en, "Den of Pleasure")
+        self.assertEqual(zones["G5_5"].name_en, "Plaza of Patrons")
+        self.assertEqual(zones["G5_6"].name_en, "The Grand Arena")
+        self.assertEqual(zones["G5_7"].name_en, "Eternal Pantheon")
+        self.assertEqual(zones["G5_8_1"].name_en, "The Hallowed Tombs")
+        self.assertEqual(zones["G5_8_2"].name_en, "Blighted Crypt")
+        self.assertEqual(zones["G5_9"].name_en, "Gardens of Cecilia")
+        self.assertEqual(zones["G5_10"].name_en, "Fallen Estates")
+        self.assertEqual(zones["G5_11"].name_en, "Estate of the High Templar")
+        self.assertEqual(zones["G5_12"].name_en, "The Undercroft")
+        self.assertEqual(zones["G5_13"].name_en, "Cradle of the Nine")
+        self.assertEqual(zones["G5_14"].name_en, "The Procession Hall")
+        self.assertEqual(zones["G5_15"].name_en, "Noble Terraces")
+        self.assertEqual(zones["G5_16"].name_en, "Square of the Saviour")
+
+        a5 = list_act_rewards(zones, 5)
+        self.assertEqual(
+            {z.reward_id for z in a5},
+            {
+                "a5_cisterns_life",
+                "a5_arena_passives",
+                "a5_crypt_spirit",
+                "a5_pleasure_passives",
+            },
+        )
+        self.assertIn("+5% 最大生命", zones["G5_3_1"].reward_text)
+        self.assertIn("+2 武器天賦點", zones["G5_6"].reward_text)
+        self.assertIn("+40 最大精魂", zones["G5_8_2"].reward_text)
+        self.assertIn("+2 武器天賦點", zones["G5_4"].reward_text)
+
+        # Key Act 6 Client.txt area_ids
+        self.assertEqual(zones["G6_town"].name_en, "All That Remains")
+        self.assertTrue(zones["G6_town"].is_town)
+        self.assertEqual(zones["G6_1"].name_en, "Corrupted Expanse")
+        self.assertEqual(zones["G6_2"].name_en, "Asala's Dream")
+        self.assertEqual(zones["G6_3"].name_en, "Doryani's Dream")
+        self.assertEqual(zones["G6_4"].name_en, "Tavakai's Dream")
+        self.assertEqual(zones["G6_5"].name_en, "Oriana's Dream")
+        self.assertEqual(zones["G6_6_1"].name_en, "Domain of the Beast")
+        self.assertEqual(zones["G6_6_2"].name_en, "Nexus of Nightmare")
+        self.assertEqual(zones["G_Endgame_Town"].name_en, "The Ziggurat Refuge")
+
+        a6 = list_act_rewards(zones, 6)
+        self.assertEqual(
+            {z.reward_id for z in a6},
+            {"a6_oriana_passives", "a6_beast_passives"},
+        )
+
     def test_missing_or_corrupt_zones_file_returns_empty_dict(self):
         with tempfile.TemporaryDirectory() as td:
             self.assertEqual(load_campaign_zones(Path(td) / "missing.json"), {})
