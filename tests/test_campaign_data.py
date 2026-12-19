@@ -61,6 +61,36 @@ class TestCampaignData(unittest.TestCase):
         reward_ids = [z.reward_id for z in a1]
         self.assertEqual(len(reward_ids), len(set(reward_ids)))
 
+    def test_act4_permanent_rewards_match_poe2_1_0(self):
+        zones = load_campaign_zones(default_zones_path())
+
+        # Blind Beast on Isle of Kin grants Sulphite Potion (+10% Lightning Resistance), not passives
+        kin = zones["G4_1_1"]
+        self.assertEqual(kin.reward_id, "a4_kin_lightning")
+        self.assertIn("閃電抗性", kin.reward_text)
+        self.assertNotIn("天賦", kin.reward_text)
+        self.assertNotIn("天賦", kin.layout_tip)
+
+        # Act 4's two +2 Weapon Set Passive Skill Point sources are Journey's End & Trial of the Ancestors
+        self.assertIn("+2 武器天賦點", zones["G4_2_2"].reward_text)
+        self.assertIn("+2 武器天賦點", zones["G4_4_3"].reward_text)
+
+        # All 7 permanent rewards in Act 4 should be listed with unique reward_ids
+        a4 = list_act_rewards(zones, 4)
+        a4_ids = {z.reward_id for z in a4}
+        self.assertEqual(
+            a4_ids,
+            {
+                "a4_kin_lightning",
+                "a4_journeys_end_bonus",
+                "a4_whakapanu_bonus",
+                "a4_prison_goddess",
+                "a4_hinekora_mana",
+                "a4_halls_tattoos",
+                "a4_tota_passives",
+            },
+        )
+
     def test_missing_or_corrupt_zones_file_returns_empty_dict(self):
         with tempfile.TemporaryDirectory() as td:
             self.assertEqual(load_campaign_zones(Path(td) / "missing.json"), {})

@@ -674,13 +674,13 @@
   {
     "area_id": "G4_town",
     "act": 4,
-    "name_zh": "金斯馬奇",
+    "name_zh": "金司馬區",
     "name_en": "Kingsmarch",
     "level": 46,
     "reward_id": "",
     "reward_text": "",
     "boss": "",
-    "layout_tip": "第四章港口城鎮：從碼頭搭船前往卡魯群島各島嶼探索。",
+    "layout_tip": "第四章港口城鎮：找羅格領船隻特許證，從碼頭搭船前往卡魯群島各島嶼探索。",
     "is_town": true
   },
   {
@@ -689,10 +689,10 @@
     "name_zh": "金氏島",
     "name_en": "Isle of Kin",
     "level": 46,
-    "reward_id": "a4_kin_passives",
-    "reward_text": "+2 武器天賦點（盲眼巨獸）",
-    "boss": "盲眼巨獸 (The Blind Beast)",
-    "layout_tip": "沿島嶼主路與崖邊推進找盲眼巨獸拿 +2 天賦點，並進入火山迷窟。",
+    "reward_id": "a4_kin_lightning",
+    "reward_text": "+10% 閃電抗性（眼盲巨獸掉落硫酸藥劑，右鍵飲用）",
+    "boss": "眼盲巨獸 (The Blind Beast)",
+    "layout_tip": "【必拿】沿島嶼主路尋找眼盲巨獸，擊敗後右鍵飲用「硫酸藥劑」拿永久 +10% 閃電抗性（另可順手拿獸欄 Lv4 輔助寶石與化石岩層低階工匠石），再進入火山迷窟。",
     "is_town": false
   },
   {
@@ -703,8 +703,8 @@
     "level": 47,
     "reward_id": "",
     "reward_text": "",
-    "boss": "親族領主克魯托格 (Krutog)",
-    "layout_tip": "沿熔岩通道深入找王房，打完完成金氏島支線。",
+    "boss": "金氏領主．克魯托克 (Krutog, Lord of Kin)",
+    "layout_tip": "沿熔岩通道深入王座廳擊敗克魯托克；留意籠中受困的馬提奇並解救他（回船對話才會解鎖悉妮蔻拉之眼）。",
     "is_town": false
   },
   {
@@ -716,7 +716,7 @@
     "reward_id": "",
     "reward_text": "",
     "boss": "",
-    "layout_tip": "沿海灣岸線尋找地圖碎片並推進至旅程之末。",
+    "layout_tip": "沿海灣岸線尋找撕碎的地圖碎片與廢船寶箱（低階工匠石），並推進至旅程之末。",
     "is_town": false
   },
   {
@@ -726,9 +726,9 @@
     "name_en": "Journey's End",
     "level": 47,
     "reward_id": "a4_journeys_end_bonus",
-    "reward_text": "+2 武器天賦點 / 島嶼進度獎勵",
-    "boss": "哈特林船長 (Captain Hartlin)",
-    "layout_tip": "沿沉船營地與主道深入擊敗哈特林船長。",
+    "reward_text": "+2 武器天賦點（暗黑迷霧：擊敗歐姆弗畢亞後找圖貞）",
+    "boss": "哈特林統帥 / 恐懼造物．歐姆弗畢亞 (Omniphobia)",
+    "layout_tip": "【必拿】擊敗哈特林統帥拿維里西姆錠 → 回城找丹尼格換維里西姆尖矢 → 回來解救芙雷雅並擊敗恐懼造物．歐姆弗畢亞 → 回金司馬區找圖貞領取「纏繞迷霧之書」拿 +2 武器天賦點。",
     "is_town": false
   },
   {
@@ -738,9 +738,9 @@
     "name_en": "Whakapanu Island",
     "level": 46,
     "reward_id": "a4_whakapanu_bonus",
-    "reward_text": "永久紋身 / 防禦獎勵（檢查島上祭壇與支線）",
-    "boss": "大白獸 (Great White One)",
-    "layout_tip": "沿海灘與峭壁探索，找到吟謠洞窟入口與大白獸。",
+    "reward_text": "永久防禦二選一（大白鯊掉鯊魚鰭交凱馬拿：岡姆／萊基亞塔的教誨）",
+    "boss": "大白鯊 (Great White One)",
+    "layout_tip": "【必拿】在海灘鯊坑擊敗大白鯊取得鯊魚鰭，交給尼加卡努碼頭的凱馬拿可二選一永久防禦（岡姆：全域護甲/閃避/護盾 +30%，或萊基亞塔的教誨）；另可進吟謠洞窟。",
     "is_town": false
   },
   {
@@ -748,11 +748,11 @@
     "act": 4,
     "name_zh": "吟謠洞窟",
     "name_en": "Singing Caverns",
-    "level": 48,
+    "level": 47,
     "reward_id": "",
     "reward_text": "",
-    "boss": "死亡之歌黛安摩拉 (Diamora)",
-    "layout_tip": "沿發光海蝕洞穴深入王房，小心音波範圍攻擊。",
+    "boss": "死亡之謠．黛莫拉 (Diamora)",
+    "layout_tip": "沿發光海蝕洞穴深入王房，小心石化凝視與音波攻擊；留意籠中馬提奇與呼喚之蚌（嗡鳴珍珠回城找羅格換稀有珠光項鍊）。",
     "is_town": false
   },
   {
@@ -762,9 +762,9 @@
     "name_en": "Eye of Hinekora",
     "level": 48,
     "reward_id": "a4_hinekora_mana",
-    "reward_text": "+5% 最大魔力（第四章永久獎勵）",
+    "reward_text": "+5% 最大魔力（沉默之廳／娜瓦莉憩地致敬）",
     "boss": "",
-    "layout_tip": "依神殿試煉路標前進，確認支線永久獎勵後通往亡者之殿。",
+    "layout_tip": "【必拿】完成三項實力考驗後，在區域末端檢查點後方的「沉默之廳（娜瓦莉憩地）」致敬拿永久 +5% 最大魔力，再進入亡者之殿。",
     "is_town": false
   },
   {
@@ -773,10 +773,10 @@
     "name_zh": "亡者之殿",
     "name_en": "Halls of the Dead",
     "level": 49,
-    "reward_id": "",
-    "reward_text": "",
-    "boss": "",
-    "layout_tip": "沿聖殿主軸推進，留意紋身／屬性獎勵點並前往祖靈的試煉。",
+    "reward_id": "a4_halls_tattoos",
+    "reward_text": "三項先祖刺青（各選 +5 屬性或 +5% 對應抗性：敏/電、智/冰、力/火）",
+    "boss": "白之亞瑪 (Yama the White)",
+    "layout_tip": "【必拿】完成三座考驗（塔赫亞／塔薩里奧／拿馬乎）領取 3 個永久先祖刺青，並在終點擊敗白之亞瑪拾取銀幣，接著前往祖靈的試煉。",
     "is_town": false
   },
   {
@@ -785,10 +785,10 @@
     "name_zh": "祖靈的試煉",
     "name_en": "Trial of the Ancestors",
     "level": 51,
-    "reward_id": "",
-    "reward_text": "",
+    "reward_id": "a4_tota_passives",
+    "reward_text": "+2 武器天賦點（白之亞瑪銀幣交給娜瓦莉領悉妮蔻拉的刺青）",
     "boss": "",
-    "layout_tip": "完成試煉區域目標並領取獎勵。",
+    "layout_tip": "【必拿】帶著亡者之殿白之亞瑪掉落的銀幣，在此與娜瓦莉對話領取「悉妮蔻拉的刺青」，獲得永久 +2 武器天賦點。",
     "is_town": false
   },
   {
@@ -796,11 +796,11 @@
     "act": 4,
     "name_zh": "廢棄監獄",
     "name_en": "Abandoned Prison",
-    "level": 50,
-    "reward_id": "",
-    "reward_text": "",
+    "level": 46,
+    "reward_id": "a4_prison_goddess",
+    "reward_text": "藥劑恢復二選一（正義女神：生命藥劑 +30% 或魔力藥劑 +30%）",
     "boss": "",
-    "layout_tip": "沿監獄牢房通道推進，尋找單獨禁閉室入口。",
+    "layout_tip": "【必拿】在監獄內找教堂鑰匙開門與「正義女神」互動，二選一永久藥劑恢復 +30%（生命或魔力，日後可切換），再進入單獨禁閉室。",
     "is_town": false
   },
   {
@@ -808,11 +808,11 @@
     "act": 4,
     "name_zh": "單獨禁閉室",
     "name_en": "Solitary Confinement",
-    "level": 51,
+    "level": 47,
     "reward_id": "",
     "reward_text": "",
-    "boss": "",
-    "layout_tip": "深入禁閉室深處擊敗頭目並確認支線藥劑／防禦獎勵。",
+    "boss": "囚犯 (The Prisoner)",
+    "layout_tip": "注意潮汐淹水減速；囚犯血量降至 50%/25%/10% 準備回血時，操作場邊弩炮射擊中斷再生。",
     "is_town": false
   },
   {
@@ -820,11 +820,11 @@
     "act": 4,
     "name_zh": "伯勞鳥之島",
     "name_en": "Shrike Island",
-    "level": 49,
+    "level": 46,
     "reward_id": "",
     "reward_text": "",
-    "boss": "",
-    "layout_tip": "沿島嶼懸崖路徑推進，清理頭目與支線目標。",
+    "boss": "天之禍殃 (Scourge of the Skies)",
+    "layout_tip": "沿島嶼懸崖推進擊敗天之禍殃；另可在屍骸巢穴拿第四片撕碎的地圖碎片（集滿 4 片找瑪寇魯解鎖掠奪者之角）。",
     "is_town": false
   },
   {
@@ -835,7 +835,7 @@
     "level": 52,
     "reward_id": "",
     "reward_text": "",
-    "boss": "救世之手托維安 (Torvian)",
+    "boss": "救贖者之手．托維安 (Torvian)",
     "layout_tip": "沿城市主幹道與暮光教團陣線往大廣場推進。",
     "is_town": false
   },
@@ -847,8 +847,8 @@
     "level": 52,
     "reward_id": "",
     "reward_text": "",
-    "boss": "救世之手托維安 (Torvian)",
-    "layout_tip": "穿過阿拉塔斯內城直衝挖掘場方向。",
+    "boss": "救贖者之手．托維安 (Torvian)",
+    "layout_tip": "穿過阿拉塔斯內城直衝挖掘場方向；區域末端可敲晨鐘（3 富豪石）與晚鐘（3 崇高石）。",
     "is_town": false
   },
   {
@@ -859,8 +859,8 @@
     "level": 52,
     "reward_id": "",
     "reward_text": "",
-    "boss": "烏托邦先驅班奈狄克 (Benedictus)",
-    "layout_tip": "主線推進至挖掘場核心打班奈狄克，通往第四章後半決戰區。",
+    "boss": "烏托邦的第一使者．本篤特斯 (Benedictus)",
+    "layout_tip": "主線推進至挖掘場核心擊敗本篤特斯，通往第四章後半決戰區。",
     "is_town": false
   },
   {
@@ -872,7 +872,7 @@
     "reward_id": "",
     "reward_text": "",
     "boss": "",
-    "layout_tip": "沿部落主道與廣場推進，尋找部族之心入口。",
+    "layout_tip": "沿部落主道與廣場推進，尋找部族之心入口（別忘了到碼頭把瓦卡帕努島的鯊魚鰭交給凱馬拿）。",
     "is_town": false
   },
   {
@@ -883,8 +883,8 @@
     "level": 53,
     "reward_id": "",
     "reward_text": "",
-    "boss": "",
-    "layout_tip": "直衝終點 Boss 區域完成第四章主線。",
+    "boss": "酋長．塔瓦凱 (Tavakai, the Chieftain)",
+    "layout_tip": "第四章尾王！直衝終點擊敗酋長．塔瓦凱（途經聚會所可開寶箱補裝備），打完回金司馬區搭船前往第五章奧瑞亞。",
     "is_town": false
   },
   {
@@ -896,7 +896,7 @@
     "reward_id": "",
     "reward_text": "",
     "boss": "",
-    "layout_tip": "探索掠奪者之角據點，確認第四章天賦點與永久獎勵皆已拿齊。",
+    "layout_tip": "集滿 4 片撕碎的地圖碎片後由瑪寇魯解鎖；探索遠征據點並可在廢棄哨站拿符鍛知識（解鎖維里西姆鐵砧）。",
     "is_town": false
   },
   {
