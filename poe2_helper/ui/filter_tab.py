@@ -14,7 +14,8 @@ from poe2_helper.filter_builder import (
     CLASS_PRESETS,
     DEFENSE_LABELS,
     compose_filter,
-    resolve_preset,
+    resolve_weapon_selection,
+    summarize_weapon_selection,
     write_active_filter,
 )
 from poe2_helper.neversink import (
@@ -51,14 +52,17 @@ class FilterTab(ttk.Frame):
         self._strictness_keys = [k for k, _, _ in STRICTNESS_LEVELS]
         self._strictness_labels = [lbl for _, lbl, _ in STRICTNESS_LEVELS]
 
-        class_id, preset, focus = resolve_preset(cfg)
+        class_id, preset, selected_weapons, focus_key, _, _ = resolve_weapon_selection(cfg)
         strictness = cfg.strictness if cfg.strictness in self._strictness_keys else self._strictness_keys[0]
 
         self.class_label_var = tk.StringVar(value=preset["label"])
         self.strictness_label_var = tk.StringVar(
             value=self._strictness_labels[self._strictness_keys.index(strictness)]
         )
-        self.weapon_focus_var = tk.StringVar(value=focus[0])
+        self.weapon_focus_var = tk.StringVar(value=focus_key)
+        self.weapon_option_vars: dict[str, tk.BooleanVar] = {}
+        self._focus_controls: list[ttk.Widget] = []
+        self._weapon_summary_var = tk.StringVar(value="")
         self.highlight_defense_var = tk.BooleanVar(value=cfg.highlight_defense)
         self.highlight_boots_var = tk.BooleanVar(value=cfg.highlight_boots)
         self.output_dir_var = tk.StringVar(value=cfg.output_dir)
@@ -70,7 +74,7 @@ class FilterTab(ttk.Frame):
         self.defense_cb_text = tk.StringVar(value=DEFENSE_LABELS.get(preset["defense"], "防具高亮"))
 
         self._build_ui()
-        self._rebuild_focus_radios(class_id, focus[0])
+        self._rebuild_weapon_options(class_id, selected_weapons)
         self._drain_after_id = self.after(30, self._drain_ui_queue)
 
         if auto_check:
@@ -215,27 +219,95 @@ class FilterTab(ttk.Frame):
             return self._strictness_keys[self._strictness_labels.index(lbl)]
         return "0-SOFT"
 
-    def _rebuild_focus_radios(self, class_id: str, selected_focus: str | None = None) -> None:
+    def _selected_weapon_ids(self) -> list[str]:
+        return [oid for oid, var in self.weapon_option_vars.items() if var.get()]
+
+    def _update_weapon_summary(self) -> None:
+        class_id = self._selected_class_id()
+        selected_ids = self._selected_weapon_ids()
+        focus_key, summary_label, weapon_classes = summarize_weapon_selection(class_id, selected_ids)
+        self.weapon_focus_var.set(focus_key)
+        if weapon_classes:
+            cls_list = " / ".join(weapon_classes)
+            self._weapon_summary_var.set(f"目前高亮：{summary_label}（{cls_list}）")
+        else:
+            self._weapon_summary_var.set("目前高亮：不額外高亮武器（純 NeverSink）")
+
+    def _on_weapon_options_changed(self) -> None:
+        self._update_weapon_summary()
+
+    def _select_default_weapons(self) -> None:
+        preset = CLASS_PRESETS[self._selected_class_id()]
+        defaults = set(preset["default_weapons"])
+        for oid, var in self.weapon_option_vars.items():
+            var.set(oid in defaults)
+        self._update_weapon_summary()
+
+    def _select_all_weapons(self) -> None:
+        for var in self.weapon_option_vars.values():
+            var.set(True)
+        self._update_weapon_summary()
+
+    def _clear_all_weapons(self) -> None:
+        for var in self.weapon_option_vars.values():
+            var.set(False)
+        self._update_weapon_summary()
+
+    def _rebuild_weapon_options(
+        self,
+        class_id: str,
+        selected_weapons: list[str] | None = None,
+    ) -> None:
         for child in self._focus_container.winfo_children():
             child.destroy()
 
         preset = CLASS_PRESETS[class_id]
-        focuses = preset["focuses"]
-        valid_ids = [fid for fid, _, _ in focuses]
-        target_focus = selected_focus if selected_focus in valid_ids else valid_ids[0]
-        self.weapon_focus_var.set(target_focus)
+        options = preset["weapon_options"]
+        if selected_weapons is None:
+            active_set = set(preset["default_weapons"])
+        else:
+            active_set = set(selected_weapons)
+
+        self.weapon_option_vars = {}
+        self._focus_controls = []
         self.defense_cb_text.set(DEFENSE_LABELS.get(preset["defense"], "防具高亮"))
 
-        for idx, (fid, label, _) in enumerate(focuses):
-            ttk.Radiobutton(
-                self._focus_container,
+        checks_frame = ttk.Frame(self._focus_container)
+        checks_frame.grid(row=0, column=0, sticky="ew")
+        cols = 3
+        for idx, (oid, label, _) in enumerate(options):
+            var = tk.BooleanVar(value=oid in active_set)
+            self.weapon_option_vars[oid] = var
+            cb = ttk.Checkbutton(
+                checks_frame,
                 text=label,
-                value=fid,
-                variable=self.weapon_focus_var,
-            ).grid(row=idx // 2, column=idx % 2, sticky="w", padx=(0, 18), pady=2)
+                variable=var,
+                command=self._on_weapon_options_changed,
+            )
+            cb.grid(row=idx // cols, column=idx % cols, sticky="w", padx=(0, 18), pady=2)
+            self._focus_controls.append(cb)
+
+        actions_frame = ttk.Frame(self._focus_container)
+        actions_frame.grid(row=1, column=0, sticky="w", pady=(4, 2))
+        btn_default = ttk.Button(actions_frame, text="套用職業預設", command=self._select_default_weapons)
+        btn_all = ttk.Button(actions_frame, text="全選", command=self._select_all_weapons)
+        btn_none = ttk.Button(actions_frame, text="全不選", command=self._clear_all_weapons)
+        btn_default.grid(row=0, column=0, padx=(0, 6))
+        btn_all.grid(row=0, column=1, padx=(0, 6))
+        btn_none.grid(row=0, column=2)
+        self._focus_controls.extend([btn_default, btn_all, btn_none])
+
+        ttk.Label(
+            self._focus_container,
+            textvariable=self._weapon_summary_var,
+            foreground="#555555",
+            wraplength=520,
+        ).grid(row=2, column=0, sticky="w", pady=(2, 0))
+
+        self._update_weapon_summary()
 
     def _on_class_changed(self, _event=None) -> None:
-        self._rebuild_focus_radios(self._selected_class_id())
+        self._rebuild_weapon_options(self._selected_class_id())
 
     def _on_strictness_changed(self, _event=None) -> None:
         _, cached_ver = get_cached_filter(self._selected_strictness(), self._cache_dir)
@@ -262,9 +334,13 @@ class FilterTab(ttk.Frame):
         ver = self.local_ver_var.get()
         if ver == "尚未下載":
             ver = ""
+        class_id = self._selected_class_id()
+        selected_weapons = self._selected_weapon_ids()
+        focus_key, _, _ = summarize_weapon_selection(class_id, selected_weapons)
         return AppConfig(
-            class_id=self._selected_class_id(),
-            weapon_focus=self.weapon_focus_var.get(),
+            class_id=class_id,
+            weapon_focus=focus_key,
+            weapon_highlights=selected_weapons,
             strictness=self._selected_strictness(),
             highlight_defense=bool(self.highlight_defense_var.get()),
             highlight_boots=bool(self.highlight_boots_var.get()),
@@ -289,8 +365,8 @@ class FilterTab(ttk.Frame):
         self.defense_cb.configure(state=btn_state)
         self.boots_cb.configure(state=btn_state)
         self.out_entry.configure(state=btn_state)
-        for child in self._focus_container.winfo_children():
-            child.configure(state=btn_state)
+        for ctrl in self._focus_controls:
+            ctrl.configure(state=btn_state)
         if status is not None:
             self.status_var.set(status)
 
