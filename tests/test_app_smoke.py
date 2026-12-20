@@ -175,5 +175,78 @@ class TestAppSmoke(unittest.TestCase):
                 gc.collect()
 
 
+    def test_duelist_independent_weapon_checkboxes_persist_and_apply(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cache_dir = root / "cache"
+            out_dir = root / "poe2_out"
+            cache_dir.mkdir()
+            (cache_dir / STRICTNESS_LEVELS[0][2]).write_text(SAMPLE_FILTER, encoding="utf-8")
+
+            app = Poe2HelperApp(data_dir=root, auto_check=False, enable_hotkeys=False)
+            try:
+                app.filter_tab.class_label_var.set("決鬥者 (Duelist)")
+                app.filter_tab._on_class_changed()
+                self.assertEqual(
+                    app.filter_tab._selected_weapon_ids(),
+                    ["one_hand_swords", "two_hand_swords", "shields"],
+                )
+
+                # Uncheck two-hand swords independently, keep one-hand swords + shields
+                app.filter_tab.weapon_option_vars["two_hand_swords"].set(False)
+                app.filter_tab._on_weapon_options_changed()
+                self.assertEqual(
+                    app.filter_tab._selected_weapon_ids(),
+                    ["one_hand_swords", "shields"],
+                )
+                self.assertIn("單手劍 + 盾牌", app.filter_tab._weapon_summary_var.get())
+
+                app.filter_tab.output_dir_var.set(str(out_dir))
+                written = app.filter_tab.apply_sync()
+                text = written.read_text(encoding="utf-8")
+                self.assertIn(
+                    'Class == "One Hand Swords" "Targes" "Bucklers" "Tower Shields" "Crest Shields"',
+                    text,
+                )
+                self.assertNotIn("Two Hand Swords", text)
+
+                # Verify quick clear / select all / default actions
+                app.filter_tab._clear_all_weapons()
+                self.assertEqual(app.filter_tab._selected_weapon_ids(), [])
+                self.assertIn("純 NeverSink", app.filter_tab._weapon_summary_var.get())
+
+                app.filter_tab._select_all_weapons()
+                self.assertIn("spears", app.filter_tab._selected_weapon_ids())
+
+                app.filter_tab._select_default_weapons()
+                self.assertEqual(
+                    app.filter_tab._selected_weapon_ids(),
+                    ["one_hand_swords", "two_hand_swords", "shields"],
+                )
+
+                # Save custom sword-only selection and verify reload restores exact checkboxes
+                app.filter_tab.weapon_option_vars["one_hand_swords"].set(False)
+                app.filter_tab.weapon_option_vars["shields"].set(False)
+                app.filter_tab._on_weapon_options_changed()
+                app.save_all_config()
+            finally:
+                app.destroy()
+                del app
+                gc.collect()
+
+            app2 = Poe2HelperApp(data_dir=root, auto_check=False, enable_hotkeys=False)
+            try:
+                cfg2 = app2.filter_tab.get_current_config()
+                self.assertEqual(cfg2.class_id, "duelist")
+                self.assertEqual(cfg2.weapon_highlights, ["two_hand_swords"])
+                self.assertFalse(app2.filter_tab.weapon_option_vars["one_hand_swords"].get())
+                self.assertTrue(app2.filter_tab.weapon_option_vars["two_hand_swords"].get())
+                self.assertFalse(app2.filter_tab.weapon_option_vars["shields"].get())
+            finally:
+                app2.destroy()
+                del app2
+                gc.collect()
+
+
 if __name__ == "__main__":
     unittest.main()

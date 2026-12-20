@@ -89,5 +89,34 @@ class TestConfig(unittest.TestCase):
             self.assertEqual(cfg.affix_popup_seconds, 6)
 
 
+    def test_weapon_highlights_round_trip_and_type_validation(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "config.json"
+            original = AppConfig(
+                class_id="duelist",
+                weapon_focus="custom",
+                weapon_highlights=["one_hand_swords", "shields"],
+                output_dir=td,
+            )
+            save_config(p, original)
+            loaded = load_config(p)
+            self.assertEqual(loaded.weapon_highlights, ["one_hand_swords", "shields"])
+
+            # Empty list must stay empty (not reset to None)
+            empty_cfg = AppConfig(class_id="duelist", weapon_focus="none", weapon_highlights=[], output_dir=td)
+            save_config(p, empty_cfg)
+            loaded_empty = load_config(p)
+            self.assertEqual(loaded_empty.weapon_highlights, [])
+
+            # Invalid element types fall back to None
+            p.write_text(json.dumps({"class_id": "duelist", "weapon_highlights": ["one_hand_swords", 123]}), encoding="utf-8")
+            loaded_bad = load_config(p)
+            self.assertIsNone(loaded_bad.weapon_highlights)
+
+            p.write_text(json.dumps({"class_id": "duelist", "weapon_highlights": "one_hand_swords"}), encoding="utf-8")
+            loaded_bad_str = load_config(p)
+            self.assertIsNone(loaded_bad_str.weapon_highlights)
+
+
 if __name__ == "__main__":
     unittest.main()

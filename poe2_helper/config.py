@@ -19,6 +19,7 @@ def default_poe2_dir() -> Path:
 class AppConfig:
     class_id: str = "shadow"
     weapon_focus: str = "explore"
+    weapon_highlights: list[str] | None = None
     strictness: str = "0-SOFT"
     highlight_defense: bool = True
     highlight_boots: bool = True
@@ -54,7 +55,12 @@ def load_config(path: Path) -> AppConfig:
             continue
         val = raw[f.name]
         default_val = kwargs[f.name]
-        if type(val) is type(default_val):
+        if f.name == "weapon_highlights":
+            if val is None:
+                kwargs[f.name] = None
+            elif isinstance(val, list) and all(isinstance(item, str) for item in val):
+                kwargs[f.name] = list(val)
+        elif type(val) is type(default_val):
             kwargs[f.name] = val
         elif isinstance(default_val, float) and type(val) is int:
             kwargs[f.name] = float(val)

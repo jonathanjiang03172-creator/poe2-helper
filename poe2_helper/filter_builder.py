@@ -17,89 +17,175 @@ CLASS_PRESETS: dict[str, dict] = {
     "shadow": {
         "label": "暗影刺客 (Shadow)",
         "defense": "ev_es",
-        "focuses": [
-            ("explore", "拓荒摸索（匕首 + 陷阱）", ["Daggers", "Traps"]),
-            ("daggers", "純匕首（近戰 / 毒 / 暴擊）", ["Daggers"]),
-            ("traps", "純陷阱", ["Traps"]),
-            ("caster", "法術路線（法杖 / 長杖 / 法器）", ["Wands", "Staves", "Foci"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("daggers", "匕首", ["Daggers"]),
+            ("traps", "陷阱", ["Traps"]),
+            ("wands", "法杖", ["Wands"]),
+            ("staves", "長杖", ["Staves"]),
+            ("foci", "法器", ["Foci"]),
+            ("bucklers", "輕盾", ["Bucklers"]),
         ],
+        "default_weapons": ["daggers", "traps"],
+        "legacy_focuses": {
+            "explore": ["daggers", "traps"],
+            "daggers": ["daggers"],
+            "traps": ["traps"],
+            "caster": ["wands", "staves", "foci"],
+            "none": [],
+        },
     },
     "ranger": {
         "label": "遊俠 (Ranger)",
         "defense": "ev",
-        "focuses": [
-            ("bows", "弓箭 + 箭袋", ["Bows", "Quivers"]),
-            ("spears", "長矛 + 輕盾", ["Spears", "Bucklers"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("bows", "弓箭", ["Bows"]),
+            ("quivers", "箭袋", ["Quivers"]),
+            ("spears", "長矛", ["Spears"]),
+            ("bucklers", "輕盾", ["Bucklers"]),
+            ("crossbows", "十字弓", ["Crossbows"]),
         ],
+        "default_weapons": ["bows", "quivers"],
+        "legacy_focuses": {
+            "bows": ["bows", "quivers"],
+            "spears": ["spears", "bucklers"],
+            "none": [],
+        },
     },
     "huntress": {
         "label": "女獵人 (Huntress)",
         "defense": "ev",
-        "focuses": [
-            ("spears", "長矛 + 輕盾", ["Spears", "Bucklers"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("spears", "長矛", ["Spears"]),
+            ("bucklers", "輕盾", ["Bucklers"]),
+            ("bows", "弓箭", ["Bows"]),
+            ("quivers", "箭袋", ["Quivers"]),
+            ("sceptres", "權杖（同伴）", ["Sceptres"]),
         ],
+        "default_weapons": ["spears", "bucklers"],
+        "legacy_focuses": {
+            "spears": ["spears", "bucklers"],
+            "none": [],
+        },
     },
     "monk": {
         "label": "僧侶 (Monk)",
         "defense": "ev_es",
-        "focuses": [
-            ("quarterstaves", "細杖（Quarterstaves）", ["Quarterstaves"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("quarterstaves", "細杖", ["Quarterstaves"]),
+            ("daggers", "匕首", ["Daggers"]),
+            ("wands", "法杖", ["Wands"]),
+            ("staves", "長杖", ["Staves"]),
+            ("foci", "法器", ["Foci"]),
+            ("bucklers", "輕盾", ["Bucklers"]),
         ],
+        "default_weapons": ["quarterstaves"],
+        "legacy_focuses": {
+            "quarterstaves": ["quarterstaves"],
+            "none": [],
+        },
     },
     "witch": {
         "label": "女巫 (Witch)",
         "defense": "es",
-        "focuses": [
-            ("minions", "召喚 / 權杖 + 法杖", ["Sceptres", "Wands", "Foci"]),
-            ("spells", "法術（法杖 / 長杖 / 法器）", ["Wands", "Staves", "Foci"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("sceptres", "權杖", ["Sceptres"]),
+            ("wands", "法杖", ["Wands"]),
+            ("foci", "法器", ["Foci"]),
+            ("staves", "長杖", ["Staves"]),
+            ("shields", "盾牌", ["Crest Shields", "Tower Shields"]),
         ],
+        "default_weapons": ["sceptres", "wands", "foci"],
+        "legacy_focuses": {
+            "minions": ["sceptres", "wands", "foci"],
+            "spells": ["wands", "staves", "foci"],
+            "none": [],
+        },
     },
     "sorceress": {
         "label": "女術士 (Sorceress)",
         "defense": "es",
-        "focuses": [
-            ("spells", "元素法術（法杖 / 長杖 / 法器）", ["Wands", "Staves", "Foci"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("wands", "法杖", ["Wands"]),
+            ("staves", "長杖", ["Staves"]),
+            ("foci", "法器", ["Foci"]),
+            ("sceptres", "權杖（精魂）", ["Sceptres"]),
+            ("shields", "盾牌", ["Crest Shields", "Tower Shields"]),
         ],
+        "default_weapons": ["wands", "staves", "foci"],
+        "legacy_focuses": {
+            "spells": ["wands", "staves", "foci"],
+            "none": [],
+        },
     },
     "warrior": {
         "label": "戰士 (Warrior)",
         "defense": "ar",
-        "focuses": [
-            ("maces", "單手 / 雙手錘 + 盾", ["One Hand Maces", "Two Hand Maces", "Tower Shields"]),
-            ("swords", "單手 / 雙手劍", ["One Hand Swords", "Two Hand Swords"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("one_hand_maces", "單手錘", ["One Hand Maces"]),
+            ("two_hand_maces", "雙手錘", ["Two Hand Maces"]),
+            ("shields", "盾牌", ["Tower Shields", "Targes", "Crest Shields"]),
+            ("one_hand_swords", "單手劍", ["One Hand Swords"]),
+            ("two_hand_swords", "雙手劍", ["Two Hand Swords"]),
+            ("crossbows", "十字弓", ["Crossbows"]),
         ],
+        "default_weapons": ["one_hand_maces", "two_hand_maces", "shields"],
+        "legacy_focuses": {
+            "maces": ["one_hand_maces", "two_hand_maces", "shields"],
+            "swords": ["one_hand_swords", "two_hand_swords"],
+            "none": [],
+        },
     },
     "mercenary": {
         "label": "傭兵 (Mercenary)",
         "defense": "ar_ev",
-        "focuses": [
-            ("crossbows", "十字弓（Crossbows）", ["Crossbows"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("crossbows", "十字弓", ["Crossbows"]),
+            ("bows", "弓箭", ["Bows"]),
+            ("quivers", "箭袋", ["Quivers"]),
+            ("one_hand_swords", "單手劍", ["One Hand Swords"]),
+            ("two_hand_swords", "雙手劍", ["Two Hand Swords"]),
+            ("shields", "盾牌", ["Targes", "Tower Shields", "Bucklers"]),
         ],
+        "default_weapons": ["crossbows"],
+        "legacy_focuses": {
+            "crossbows": ["crossbows"],
+            "none": [],
+        },
     },
     "druid": {
         "label": "德魯伊 (Druid)",
         "defense": "ar_es",
-        "focuses": [
-            ("talismans", "變形魔符（Talismans）", ["Talismans"]),
-            ("spells", "自然法術（長杖 / 法杖 / 法器）", ["Staves", "Wands", "Foci"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("talismans", "變形魔符", ["Talismans"]),
+            ("staves", "長杖", ["Staves"]),
+            ("wands", "法杖", ["Wands"]),
+            ("foci", "法器", ["Foci"]),
+            ("sceptres", "權杖", ["Sceptres"]),
+            ("shields", "盾牌", ["Crest Shields", "Tower Shields"]),
         ],
+        "default_weapons": ["talismans"],
+        "legacy_focuses": {
+            "talismans": ["talismans"],
+            "spells": ["staves", "wands", "foci"],
+            "none": [],
+        },
     },
     "duelist": {
         "label": "決鬥者 (Duelist)",
         "defense": "ar_ev",
-        "focuses": [
-            ("swords", "單手 / 雙手劍 + 盾", ["One Hand Swords", "Two Hand Swords", "Bucklers", "Crest Shields"]),
-            ("none", "不額外高亮（純 NeverSink）", []),
+        "weapon_options": [
+            ("one_hand_swords", "單手劍", ["One Hand Swords"]),
+            ("two_hand_swords", "雙手劍", ["Two Hand Swords"]),
+            ("shields", "盾牌", ["Targes", "Bucklers", "Tower Shields", "Crest Shields"]),
+            ("spears", "長矛", ["Spears"]),
+            ("one_hand_maces", "單手錘", ["One Hand Maces"]),
+            ("crossbows", "十字弓", ["Crossbows"]),
         ],
+        "default_weapons": ["one_hand_swords", "two_hand_swords", "shields"],
+        "legacy_focuses": {
+            "swords": ["one_hand_swords", "two_hand_swords", "shields"],
+            "none": [],
+        },
     },
 }
 
@@ -119,12 +205,73 @@ _SAFE_LEVELING_GUARDS = (
 )
 
 
-def resolve_preset(cfg: AppConfig) -> tuple[str, dict, tuple[str, str, list[str]]]:
+def summarize_weapon_selection(class_id: str, selected_ids: list[str]) -> tuple[str, str, list[str]]:
+    """Return (focus_key, summary_label, poe2_item_classes) for selected option IDs."""
+    preset = CLASS_PRESETS[class_id]
+    option_order = [opt[0] for opt in preset["weapon_options"]]
+    option_map = {opt[0]: opt for opt in preset["weapon_options"]}
+    normalized = [oid for oid in option_order if oid in selected_ids]
+
+    labels: list[str] = []
+    weapon_classes: list[str] = []
+    seen: set[str] = set()
+    for oid in normalized:
+        _, label, classes = option_map[oid]
+        labels.append(label)
+        for cls_name in classes:
+            if cls_name not in seen:
+                seen.add(cls_name)
+                weapon_classes.append(cls_name)
+
+    summary_label = " + ".join(labels) if labels else "不額外高亮（純 NeverSink）"
+
+    focus_key = ""
+    for legacy_key, legacy_ids in preset["legacy_focuses"].items():
+        if normalized == legacy_ids:
+            focus_key = legacy_key
+            break
+    if not focus_key:
+        if not normalized:
+            focus_key = "none"
+        elif len(normalized) == 1:
+            focus_key = normalized[0]
+        else:
+            focus_key = "custom"
+
+    return focus_key, summary_label, weapon_classes
+
+
+def resolve_weapon_selection(
+    cfg: AppConfig,
+) -> tuple[str, dict, list[str], str, str, list[str]]:
+    """Resolve class preset and active weapon option IDs, focus key, label, and PoE2 classes."""
     class_id = cfg.class_id if cfg.class_id in CLASS_PRESETS else "shadow"
     preset = CLASS_PRESETS[class_id]
-    focus_map = {item[0]: item for item in preset["focuses"]}
-    focus = focus_map.get(cfg.weapon_focus, preset["focuses"][0])
-    return class_id, preset, focus
+    option_order = [opt[0] for opt in preset["weapon_options"]]
+    option_set = set(option_order)
+
+    if cfg.weapon_highlights is not None:
+        if len(cfg.weapon_highlights) == 0:
+            selected_ids: list[str] = []
+        else:
+            valid = [oid for oid in option_order if oid in cfg.weapon_highlights]
+            selected_ids = valid if valid else list(preset["default_weapons"])
+    else:
+        legacy_focuses = preset["legacy_focuses"]
+        if cfg.weapon_focus in legacy_focuses:
+            selected_ids = list(legacy_focuses[cfg.weapon_focus])
+        elif cfg.weapon_focus in option_set:
+            selected_ids = [cfg.weapon_focus]
+        else:
+            selected_ids = list(preset["default_weapons"])
+
+    focus_key, summary_label, weapon_classes = summarize_weapon_selection(class_id, selected_ids)
+    return class_id, preset, selected_ids, focus_key, summary_label, weapon_classes
+
+
+def resolve_preset(cfg: AppConfig) -> tuple[str, dict, tuple[str, str, list[str]]]:
+    class_id, preset, _, focus_key, summary_label, weapon_classes = resolve_weapon_selection(cfg)
+    return class_id, preset, (focus_key, summary_label, weapon_classes)
 
 
 def _defense_rules(defense_type: str) -> list[str]:
