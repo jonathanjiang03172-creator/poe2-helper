@@ -29,6 +29,9 @@ _JEWELRY_CLASSES = {
     "戒指", "項鍊", "護身符", "腰帶",
     "rings", "amulets", "belts",
 }
+_WAYSTONE_CLASSES = {
+    "換界石", "waystones", "waystone",
+}
 
 _META_PREFIXES = (
     "物品種類:", "物品類別:", "稀有度:", "物品等級:", "品質:", "需求:", "插槽:",
@@ -36,18 +39,26 @@ _META_PREFIXES = (
     "暴擊率:", "暴擊機率:", "每秒攻擊次數:", "攻擊速度:", "武器範圍:",
     "閃避值:", "能量護盾:", "護甲:", "護甲值:", "格擋機率:", "格擋率:", "堆疊數量:",
     "精魂:", "賦予技能:", "賜予技能:", "備註:",
+    "換界石階級:", "換界石掉落機率:", "物品數量:", "物品稀有度:", "怪物群大小:", "復活次數:", "地圖階級:",
     "item class:", "rarity:", "item level:", "quality:", "requirements:", "sockets:",
     "physical damage:", "elemental damage:", "fire damage:", "cold damage:",
     "lightning damage:", "chaos damage:", "critical hit chance:", "critical strike chance:",
     "attacks per second:", "weapon range:", "evasion rating:", "energy shield:",
     "armour:", "block chance:", "stack size:",
     "spirit:", "grants skill:", "note:",
+    "waystone tier:", "waystone drop chance:", "item quantity:", "item rarity:",
+    "monster pack size:", "revives available:", "map tier:",
 )
 _SKIP_EXACT = {
     "未鑑定", "已汙染", "已腐化", "已複製",
     "unidentified", "corrupted", "mirrored",
 }
 _STAT_REQUIREMENT_RE = re.compile(r"^(?:等級|力量|敏捷|智慧|Level|Str|Dex|Int)\s*[:：]?\s*\d+", re.IGNORECASE)
+_WAYSTONE_HELP_RE = re.compile(
+    r"(?:可用於地圖裝置|將此.*放入地圖裝置|地圖裝置.*開啟|Can be used in a Map Device|Place into a Map Device)",
+    re.IGNORECASE,
+)
+_DELIRIUM_PCT_RE = re.compile(r"(?:陷入\s*(\d+)%\s*譫妄|(\d+)%\s*Delirious)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -76,6 +87,14 @@ class ParsedItem:
     energy_shield: int = 0
     armour: int = 0
     unidentified: bool = False
+    corrupted: bool = False
+    waystone_tier: int = 0
+    waystone_drop_chance: int = 0
+    item_quantity: int = 0
+    item_rarity: int = 0
+    pack_size: int = 0
+    revives: int | None = None
+    delirium_pct: int = 0
     mods: list[ParsedMod] = field(default_factory=list)
 
 
@@ -91,6 +110,8 @@ def is_poe2_item_text(text: str) -> bool:
 
 def _classify_slot(item_class: str) -> str:
     norm = item_class.strip().lower()
+    if norm in _WAYSTONE_CLASSES:
+        return "waystone"
     if norm in _BOOTS_CLASSES:
         return "boots"
     if norm in _WEAPON_CLASSES:
@@ -162,6 +183,14 @@ def parse_item_text(text: str) -> ParsedItem | None:
     armour = 0
     ilvl = 0
     unidentified = False
+    corrupted = False
+    waystone_tier = 0
+    waystone_drop_chance = 0
+    item_quantity = 0
+    item_rarity = 0
+    pack_size = 0
+    revives: int | None = None
+    delirium_pct = 0
     mods: list[ParsedMod] = []
 
     seen_ilvl_or_mods_start = False
@@ -178,6 +207,8 @@ def parse_item_text(text: str) -> ParsedItem | None:
             if low in _SKIP_EXACT:
                 if low in ("未鑑定", "unidentified"):
                     unidentified = True
+                elif low in ("已汙染", "已腐化", "corrupted"):
+                    corrupted = True
                 continue
             if ln.startswith(("物理傷害:")) or low.startswith("physical damage:"):
                 phys_avg += _sum_range_averages(ln.split(":", 1)[1])
@@ -202,6 +233,19 @@ def parse_item_text(text: str) -> ParsedItem | None:
             elif ln.startswith("物品等級:") or low.startswith("item level:"):
                 ilvl = int(_first_float(ln.split(":", 1)[1]))
                 seen_ilvl_or_mods_start = True
+            elif ln.startswith(("換界石階級:", "地圖階級:")) or low.startswith(("waystone tier:", "map tier:")):
+                waystone_tier = int(_first_float(ln.split(":", 1)[1]))
+                seen_ilvl_or_mods_start = True
+            elif ln.startswith("換界石掉落機率:") or low.startswith("waystone drop chance:"):
+                waystone_drop_chance = int(_first_float(ln.split(":", 1)[1]))
+            elif ln.startswith("物品數量:") or low.startswith("item quantity:"):
+                item_quantity = int(_first_float(ln.split(":", 1)[1]))
+            elif ln.startswith("物品稀有度:") or low.startswith("item rarity:"):
+                item_rarity = int(_first_float(ln.split(":", 1)[1]))
+            elif ln.startswith("怪物群大小:") or low.startswith("monster pack size:"):
+                pack_size = int(_first_float(ln.split(":", 1)[1]))
+            elif ln.startswith("復活次數:") or low.startswith("revives available:"):
+                revives = int(_first_float(ln.split(":", 1)[1]))
 
         if is_req_section or is_prop_section:
             continue
@@ -229,6 +273,8 @@ def parse_item_text(text: str) -> ParsedItem | None:
             low = ln.lower()
             if low in _SKIP_EXACT or _STAT_REQUIREMENT_RE.match(ln):
                 continue
+            if slot_group == "waystone" and _WAYSTONE_HELP_RE.search(ln):
+                continue
             hm = _MOD_HEADER_RE.match(ln)
             if hm:
                 kind = hm.group(1).lower()
@@ -254,6 +300,10 @@ def parse_item_text(text: str) -> ParsedItem | None:
                 pending_implicit = True
             cleaned = _clean_mod_text(ln)
             if cleaned:
+                if slot_group == "waystone":
+                    dm = _DELIRIUM_PCT_RE.search(cleaned)
+                    if dm:
+                        delirium_pct = int(dm.group(1) or dm.group(2))
                 mods.append(
                     ParsedMod(
                         raw=ln,
@@ -285,5 +335,13 @@ def parse_item_text(text: str) -> ParsedItem | None:
         energy_shield=es,
         armour=armour,
         unidentified=unidentified,
+        corrupted=corrupted,
+        waystone_tier=waystone_tier,
+        waystone_drop_chance=waystone_drop_chance,
+        item_quantity=item_quantity,
+        item_rarity=item_rarity,
+        pack_size=pack_size,
+        revives=revives,
+        delirium_pct=delirium_pct,
         mods=mods,
     )

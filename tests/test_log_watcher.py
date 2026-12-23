@@ -14,7 +14,10 @@ class TestLogWatcher(unittest.TestCase):
     def test_parse_zone_line_matches_poe2_generating_area(self):
         line = '2026/12/13 13:16:16 6511765 2caa05ff [DEBUG Client 12240] Generating level 4 area "G1_4" with seed 1517985756'
         ev = parse_zone_line(line)
-        self.assertEqual(ev, ZoneEvent(area_id="G1_4", area_level=4, timestamp="2026/12/13 13:16:16"))
+        self.assertEqual(
+            ev,
+            ZoneEvent(area_id="G1_4", area_level=4, timestamp="2026/12/13 13:16:16", seed="1517985756"),
+        )
 
         self.assertIsNone(parse_zone_line("2026/12/13 13:06:11 [INFO Client 12240] : 暫離模式啟動。"))
 
@@ -37,7 +40,10 @@ class TestLogWatcher(unittest.TestCase):
             )
             watcher = ClientLogWatcher(log_file)
             initial = watcher.poll()
-            self.assertEqual(initial, ZoneEvent(area_id="G1_4", area_level=4, timestamp="2026/12/13 12:48:25"))
+            self.assertEqual(
+                initial,
+                ZoneEvent(area_id="G1_4", area_level=4, timestamp="2026/12/13 12:48:25", seed="99"),
+            )
 
             # No new lines -> None
             self.assertIsNone(watcher.poll())
@@ -48,7 +54,10 @@ class TestLogWatcher(unittest.TestCase):
                 f.write('2026/12/13 13:01:00 3 [DEBUG Client 1] Generating level 10 area "G1_11" with seed 7\n')
 
             next_ev = watcher.poll()
-            self.assertEqual(next_ev, ZoneEvent(area_id="G1_11", area_level=10, timestamp="2026/12/13 13:01:00"))
+            self.assertEqual(
+                next_ev,
+                ZoneEvent(area_id="G1_11", area_level=10, timestamp="2026/12/13 13:01:00", seed="7"),
+            )
 
             # Simulate log rotation / truncation (file shrinks)
             log_file.write_text(
@@ -56,7 +65,10 @@ class TestLogWatcher(unittest.TestCase):
                 encoding="utf-8",
             )
             rotated_ev = watcher.poll()
-            self.assertEqual(rotated_ev, ZoneEvent(area_id="G1_12", area_level=11, timestamp="2026/12/13 14:00:00"))
+            self.assertEqual(
+                rotated_ev,
+                ZoneEvent(area_id="G1_12", area_level=11, timestamp="2026/12/13 14:00:00", seed="8"),
+            )
 
     def test_watcher_missing_file_returns_none_until_created(self):
         with tempfile.TemporaryDirectory() as td:

@@ -1,6 +1,7 @@
 import tkinter as tk
 
 from poe2_helper.affix_scorer import EvaluationResult
+from poe2_helper.waystone_checker import WaystoneEvaluation
 from poe2_helper.win32_overlay import (
     clamp_overlay_position,
     get_cursor_pos,
@@ -23,6 +24,9 @@ _VERDICT_STYLES: dict[str, tuple[str, str]] = {
     "unique": ("#7C2D12", "#FB923C"),
     "unid": ("#1E293B", "#94A3B8"),
     "skip": ("#1E293B", "#94A3B8"),
+    "danger": ("#7F1D1D", "#FCA5A5"),
+    "caution": ("#713F12", "#FBBF24"),
+    "safe": ("#14532D", "#4ADE80"),
 }
 
 
@@ -169,24 +173,60 @@ class ItemPopup(tk.Toplevel):
             lines.append(f"  …另有 {len(res.matches) - 6} 條命中")
         return "\n".join(lines)
 
-    def show_result(
+    @staticmethod
+    def format_waystone_stats(res: WaystoneEvaluation) -> str:
+        it = res.item
+        parts: list[str] = []
+        if it.waystone_tier > 0:
+            parts.append(f"T{it.waystone_tier}")
+        if it.waystone_drop_chance > 0:
+            parts.append(f"掉圖 +{it.waystone_drop_chance}%")
+        if it.item_quantity > 0:
+            parts.append(f"數量 +{it.item_quantity}%")
+        if it.item_rarity > 0:
+            parts.append(f"稀有 +{it.item_rarity}%")
+        if it.pack_size > 0:
+            parts.append(f"怪群 +{it.pack_size}%")
+        if it.revives is not None:
+            parts.append(f"復活 {it.revives}")
+        if it.delirium_pct > 0:
+            parts.append(f"譫妄 {it.delirium_pct}%")
+        if it.corrupted:
+            parts.append("已汙染")
+        return " ｜ ".join(parts)
+
+    @staticmethod
+    def format_waystone_hits(res: WaystoneEvaluation) -> str:
+        if res.verdict == "unid":
+            return "換界石尚未鑑定，鑑定後再按 Ctrl+C 即可檢查危險詞綴。"
+        if not res.danger_hits and not res.caution_hits:
+            return f"共 {res.total_mods} 條詞綴 — 未命中已勾選的禁詞或警戒詞，可安心開圖。"
+        lines: list[str] = []
+        for h in res.danger_hits:
+            lines.append(f"⛔ [{h.label}] {h.mod_text}")
+        for h in res.caution_hits:
+            lines.append(f"⚠ [{h.label}] {h.mod_text}")
+        return "\n".join(lines[:8])
+
+    def _present_card(
         self,
-        res: EvaluationResult,
+        verdict: str,
+        verdict_label: str,
+        title: str,
+        stats_text: str,
+        body_text: str,
+        body_fg: str,
         mode: str = "cursor",
         duration_seconds: int = 6,
     ) -> None:
         if not self.winfo_exists():
             return
 
-        bg_v, fg_v = _VERDICT_STYLES.get(res.verdict, ("#334155", "#F8FAFC"))
+        bg_v, fg_v = _VERDICT_STYLES.get(verdict, ("#334155", "#F8FAFC"))
         self._verdict_lbl.configure(bg=bg_v, fg=fg_v)
-        self.verdict_var.set(res.verdict_label)
+        self.verdict_var.set(verdict_label)
+        self.title_var.set(title)
 
-        ilvl_str = f" / ilvl {res.item.item_level}" if res.item.item_level else ""
-        cls_str = f"（{res.item.item_class}{ilvl_str}）" if res.item.item_class else ""
-        self.title_var.set(f"{res.item.name}{cls_str}")
-
-        stats_text = self.format_stats_line(res)
         self.stats_var.set(stats_text)
         if stats_text:
             if not self._stats_lbl.winfo_manager():
@@ -194,8 +234,8 @@ class ItemPopup(tk.Toplevel):
         elif self._stats_lbl.winfo_manager():
             self._stats_lbl.pack_forget()
 
-        self.matches_var.set(self.format_matches_text(res))
-        self._matches_lbl.configure(fg=_FG_MODS if res.matches else _FG_MUTED)
+        self.matches_var.set(body_text)
+        self._matches_lbl.configure(fg=body_fg)
 
         self.update_idletasks()
         h = max(90, self.winfo_reqheight())
@@ -223,6 +263,52 @@ class ItemPopup(tk.Toplevel):
         self._click_after_id = self.after(20, self._apply_click_through)
         ms = max(2, min(30, int(duration_seconds))) * 1000
         self._hide_after_id = self.after(ms, self.hide)
+
+    def show_result(
+        self,
+        res: EvaluationResult,
+        mode: str = "cursor",
+        duration_seconds: int = 6,
+    ) -> None:
+        ilvl_str = f" / ilvl {res.item.item_level}" if res.item.item_level else ""
+        cls_str = f"（{res.item.item_class}{ilvl_str}）" if res.item.item_class else ""
+        self._present_card(
+            verdict=res.verdict,
+            verdict_label=res.verdict_label,
+            title=f"{res.item.name}{cls_str}",
+            stats_text=self.format_stats_line(res),
+            body_text=self.format_matches_text(res),
+            body_fg=_FG_MODS if res.matches else _FG_MUTED,
+            mode=mode,
+            duration_seconds=duration_seconds,
+        )
+
+    def show_waystone_result(
+        self,
+        res: WaystoneEvaluation,
+        mode: str = "cursor",
+        duration_seconds: int = 6,
+    ) -> None:
+        tier_str = f"T{res.item.waystone_tier}" if res.item.waystone_tier else res.item.item_class
+        title = f"{res.item.name}（{tier_str}）"
+        if res.verdict == "danger":
+            body_fg = "#FCA5A5"
+        elif res.verdict == "caution":
+            body_fg = "#FDE68A"
+        elif res.verdict == "safe":
+            body_fg = "#86EFAC"
+        else:
+            body_fg = _FG_MUTED
+        self._present_card(
+            verdict=res.verdict,
+            verdict_label=res.verdict_label,
+            title=title,
+            stats_text=self.format_waystone_stats(res),
+            body_text=self.format_waystone_hits(res),
+            body_fg=body_fg,
+            mode=mode,
+            duration_seconds=duration_seconds,
+        )
 
     def _apply_click_through(self) -> None:
         self._click_after_id = None

@@ -28,6 +28,7 @@ class AppConfig:
     client_log_path: str = ""
     overlay_visible: bool = True
     overlay_click_through: bool = True
+    overlay_poe_only: bool = True
     overlay_opacity: float = 0.85
     overlay_font_size: int = 12
     overlay_x: int = -1
@@ -36,6 +37,11 @@ class AppConfig:
     affix_poe_only: bool = True
     affix_popup_mode: str = "cursor"
     affix_popup_seconds: int = 6
+    endgame_overlay_enabled: bool = True
+    waystone_check_enabled: bool = True
+    trade_alert_enabled: bool = True
+    trade_alert_sound: bool = True
+    trade_popup_seconds: int = 12
 
 
 def load_config(path: Path) -> AppConfig:

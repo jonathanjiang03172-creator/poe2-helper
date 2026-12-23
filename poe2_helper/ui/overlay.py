@@ -49,6 +49,8 @@ class CampaignOverlay(tk.Toplevel):
         self._on_position_changed = on_position_changed
         self._click_through = click_through
         self._visible = visible
+        self._auto_hidden = False
+        self._click_after_id: str | None = None
         self._opacity = max(0.35, min(1.0, float(opacity)))
         self._font_size = clamp_overlay_font_size(font_size)
         self._card_width = _card_width_for_font(self._font_size)
@@ -70,14 +72,15 @@ class CampaignOverlay(tk.Toplevel):
         self.update_idletasks()
         self._apply_initial_geometry(x, y)
 
-        if not visible:
-            self.withdraw()
-        else:
-            self.after(50, self._apply_click_through_flag)
+        self._sync_window_visibility(initial=True)
 
     @property
     def font_size(self) -> int:
         return self._font_size
+
+    @property
+    def is_effectively_visible(self) -> bool:
+        return self._visible and (not self._auto_hidden or not self._click_through)
 
     def _font_specs(self) -> dict[str, tuple]:
         fs = self._font_size
@@ -242,16 +245,48 @@ class CampaignOverlay(tk.Toplevel):
         if self._on_position_changed:
             self._on_position_changed(*self.current_pos)
 
+    def _cancel_click_timer(self) -> None:
+        if self._click_after_id is not None:
+            try:
+                self.after_cancel(self._click_after_id)
+            except tk.TclError:
+                pass
+            self._click_after_id = None
+
+    def _schedule_click_through(self, delay_ms: int = 20) -> None:
+        self._cancel_click_timer()
+        if self.winfo_exists():
+            self._click_after_id = self.after(delay_ms, self._apply_click_through_flag)
+
     def _apply_click_through_flag(self) -> None:
+        self._click_after_id = None
         if not self.winfo_exists():
             return
         set_window_click_through(self.winfo_id(), self._click_through)
+
+    def _sync_window_visibility(self, initial: bool = False) -> None:
+        if not self.winfo_exists():
+            return
+        should_show = self.is_effectively_visible
+        current_state = self.state()
+        if should_show:
+            if initial or current_state != "normal":
+                self.deiconify()
+                self.attributes("-topmost", True)
+                self.attributes("-alpha", self._opacity)
+                self._schedule_click_through(50 if initial else 20)
+        else:
+            if initial or current_state != "withdrawn":
+                self._cancel_click_timer()
+                self.withdraw()
 
     def set_click_through(self, enabled: bool) -> None:
         self._click_through = bool(enabled)
         self.badge_var.set("[穿透中 F8]" if self._click_through else "[可拖曳 F8]")
         self._badge_lbl.configure(fg=_FG_MUTED if self._click_through else _FG_REWARD_TODO)
-        self._apply_click_through_flag()
+        self._sync_window_visibility()
+        if self.is_effectively_visible:
+            self._apply_click_through_flag()
 
     def set_opacity(self, opacity: float) -> None:
         self._opacity = max(0.35, min(1.0, float(opacity)))
@@ -260,17 +295,41 @@ class CampaignOverlay(tk.Toplevel):
 
     def set_visible(self, visible: bool) -> None:
         self._visible = bool(visible)
-        if not self.winfo_exists():
+        self._sync_window_visibility()
+
+    def set_auto_hidden(self, hidden: bool) -> None:
+        new_val = bool(hidden)
+        if new_val == self._auto_hidden:
             return
-        if self._visible:
-            self.deiconify()
-            self.attributes("-topmost", True)
-            self.attributes("-alpha", self._opacity)
-            self.after(20, self._apply_click_through_flag)
+        self._auto_hidden = new_val
+        self._sync_window_visibility()
+
+    def show_endgame_stats(
+        self,
+        title: str,
+        headline: str,
+        stats_line: str,
+        tip_line: str = "",
+        in_map: bool = True,
+    ) -> None:
+        self.title_var.set(title)
+        self.reward_var.set(headline)
+        self._reward_lbl.configure(fg=_FG_REWARD_DONE if in_map else _FG_REWARD_TODO)
+        if stats_line:
+            self.boss_var.set(stats_line)
+            self._boss_lbl.configure(fg="#7DD3FC")
+            if not self._boss_lbl.winfo_manager():
+                self._boss_lbl.pack(fill="x", before=self._tip_lbl, pady=(1, 1))
         else:
-            self.withdraw()
+            self._set_boss("")
+        self.tip_var.set(tip_line)
+
+        self.update_idletasks()
+        req_h = max(90, self.winfo_reqheight())
+        self.geometry(f"{self._card_width}x{req_h}")
 
     def show_zone(self, event: ZoneEvent, info: ZoneInfo | None, completed: set[str]) -> None:
+        self._boss_lbl.configure(fg=_FG_BOSS)
         if info is None:
             self.title_var.set(f"{event.area_id} (lv{event.area_level})")
             if event.area_id.startswith("Map"):
@@ -319,3 +378,7 @@ class CampaignOverlay(tk.Toplevel):
             self.boss_var.set("")
             if self._boss_lbl.winfo_manager():
                 self._boss_lbl.pack_forget()
+
+    def destroy(self) -> None:
+        self._cancel_click_timer()
+        super().destroy()

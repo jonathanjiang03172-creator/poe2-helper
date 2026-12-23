@@ -1,8 +1,10 @@
-﻿__pycache__/
+__pycache__/
 *.pyc
 cache/
 out/
 config.json
 campaign_progress.json
 affix_settings.json
+waystone_settings.json
+endgame_stats.json
 .superpowers/

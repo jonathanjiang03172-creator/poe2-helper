@@ -16,8 +16,9 @@ from poe2_helper.affix_scorer import (
     save_affix_settings,
 )
 from poe2_helper.config import AppConfig
-from poe2_helper.item_parser import is_poe2_item_text, parse_item_text
+from poe2_helper.item_parser import ParsedItem, is_poe2_item_text, parse_item_text
 from poe2_helper.ui.item_popup import ItemPopup
+from poe2_helper.waystone_checker import WaystoneEvaluation
 from poe2_helper.win32_overlay import is_poe2_foreground
 
 _WEIGHT_LABELS = ["忽略 (0)", "實用 (+1)", "核心 (+2)"]
@@ -42,6 +43,7 @@ class AffixTab(ttk.Frame):
         self._on_save_config = on_save_config
         self._poll_after_id: str | None = None
         self._last_clipboard: str = ""
+        self._waystone_evaluator: Callable[[ParsedItem], WaystoneEvaluation | None] | None = None
 
         self.rules: dict[str, AffixRule]
         self.profiles: dict[str, BuildProfile]
@@ -358,10 +360,33 @@ class AffixTab(ttk.Frame):
         except (tk.TclError, ValueError):
             return 6
 
-    def evaluate_text(self, text: str, show_popup: bool = True) -> EvaluationResult | None:
+    def set_waystone_evaluator(
+        self, evaluator: Callable[[ParsedItem], WaystoneEvaluation | None] | None
+    ) -> None:
+        self._waystone_evaluator = evaluator
+
+    def show_waystone_popup(self, res: WaystoneEvaluation) -> None:
+        self.popup.show_waystone_result(
+            res,
+            mode=self._selected_popup_mode(),
+            duration_seconds=self._popup_seconds(),
+        )
+
+    def evaluate_text(self, text: str, show_popup: bool = True) -> EvaluationResult | WaystoneEvaluation | None:
         item = parse_item_text(text)
         if item is None:
             return None
+        if item.slot_group == "waystone" and self._waystone_evaluator is not None:
+            ws_res = self._waystone_evaluator(item)
+            if ws_res is not None:
+                hits = [h.label for h in (ws_res.danger_hits + ws_res.caution_hits)]
+                hit_summary = "、".join(hits[:3]) if hits else "無命中禁詞"
+                tier_tag = f"T{item.waystone_tier}" if item.waystone_tier else item.item_class
+                self.summary_var.set(f"[{ws_res.verdict_label}] {item.name}（{tier_tag}）｜ {hit_summary}")
+                if show_popup:
+                    self.show_waystone_popup(ws_res)
+                return ws_res
+
         prof = self._current_profile()
         weights = effective_weights(prof, self.settings.weight_overrides) if prof else {}
         res = evaluate_item(
@@ -399,7 +424,7 @@ class AffixTab(ttk.Frame):
             return
         self._last_clipboard = text
         res = self.evaluate_text(text, show_popup=True)
-        if res is not None and res.verdict == "skip":
+        if isinstance(res, EvaluationResult) and res.verdict == "skip":
             self.popup.show_result(res, mode=self._selected_popup_mode(), duration_seconds=self._popup_seconds())
 
     def _poll_clipboard(self) -> None:

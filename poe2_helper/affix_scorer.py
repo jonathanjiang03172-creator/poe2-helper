@@ -251,7 +251,7 @@ def evaluate_item(
     keep_threshold: int = 4,
     consider_threshold: int = 2,
 ) -> EvaluationResult:
-    if item.slot_group == "other":
+    if item.slot_group in ("other", "waystone"):
         return EvaluationResult(
             item=item,
             verdict="skip",

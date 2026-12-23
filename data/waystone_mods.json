@@ -1,0 +1,152 @@
+{
+  "rules": [
+    {
+      "rule_id": "minus_max_res",
+      "label": "降低玩家最大抗性",
+      "severity": "danger",
+      "default_enabled": true,
+      "patterns": [
+        "玩家.*(?:減少|降低|-\\d+%).*最大.*抗性",
+        "最大元素抗性.*(?:減少|降低|-)",
+        "Players have -\\d+% to all maximum Resistances",
+        "maximum Resistances"
+      ]
+    },
+    {
+      "rule_id": "less_recovery",
+      "label": "降低生命／護盾回復率（或無法回復）",
+      "severity": "danger",
+      "default_enabled": true,
+      "patterns": [
+        "玩家.*(?:減少|更少).*回復率",
+        "生命.*能量護盾.*回復率",
+        "無法回復(?:生命|魔力|能量護盾)",
+        "less Recovery Rate of Life and Energy Shield",
+        "cannot Regenerate"
+      ]
+    },
+    {
+      "rule_id": "ele_pen",
+      "label": "怪物傷害穿透元素抗性",
+      "severity": "danger",
+      "default_enabled": true,
+      "patterns": [
+        "怪物.*穿透.*元素抗性",
+        "穿透\\s*\\d+%\\s*元素抗性",
+        "Monster Damage Penetrates.*Elemental Resistances"
+      ]
+    },
+    {
+      "rule_id": "extra_chaos",
+      "label": "怪物獲得額外混沌傷害",
+      "severity": "danger",
+      "default_enabled": true,
+      "patterns": [
+        "額外混沌傷害",
+        "as Extra Chaos Damage"
+      ]
+    },
+    {
+      "rule_id": "crit_monsters",
+      "label": "怪物暴擊率／暴擊傷害提高",
+      "severity": "danger",
+      "default_enabled": true,
+      "patterns": [
+        "怪物.*暴擊(?:率|機率|傷害加成|傷害)",
+        "Monsters have.*Critical (?:Hit|Strike)"
+      ]
+    },
+    {
+      "rule_id": "burning_ground",
+      "label": "燃燒／冰緩／感電地面",
+      "severity": "caution",
+      "default_enabled": true,
+      "patterns": [
+        "(?:燃燒|冰緩|感電|腐化)地面",
+        "patches of (?:Burning|Chilled|Shocked|Desecrated) Ground"
+      ]
+    },
+    {
+      "rule_id": "player_curse",
+      "label": "玩家受詛咒（元素要害／時空鎖鏈／衰弱／脆弱）",
+      "severity": "caution",
+      "default_enabled": true,
+      "patterns": [
+        "玩家受到.*詛咒",
+        "Players are Cursed with"
+      ]
+    },
+    {
+      "rule_id": "monster_speed",
+      "label": "怪物移動／攻擊／施放速度加速",
+      "severity": "caution",
+      "default_enabled": true,
+      "patterns": [
+        "怪物.*(?:移動|攻擊|施放|施法)速度",
+        "Monsters have.*increased (?:Movement|Attack|Cast) Speed"
+      ]
+    },
+    {
+      "rule_id": "extra_proj",
+      "label": "怪物發射額外投射物",
+      "severity": "caution",
+      "default_enabled": true,
+      "patterns": [
+        "怪物發射.*額外投射物",
+        "Monsters fire.*additional Projectiles"
+      ]
+    },
+    {
+      "rule_id": "less_defences",
+      "label": "玩家護甲／閃避／格擋大幅降低",
+      "severity": "caution",
+      "default_enabled": false,
+      "patterns": [
+        "玩家.*(?:減少|更少).*(?:護甲|閃避|格擋|能量護盾)",
+        "Players have.*less (?:Armour|Evasion|Block|Energy Shield)"
+      ]
+    },
+    {
+      "rule_id": "monster_extra_ele",
+      "label": "怪物獲得額外元素傷害（火／冰／電）",
+      "severity": "caution",
+      "default_enabled": false,
+      "patterns": [
+        "額外(?:火焰|冰冷|閃電)傷害",
+        "as Extra (?:Fire|Cold|Lightning) Damage"
+      ]
+    },
+    {
+      "rule_id": "monster_ailment_stun",
+      "label": "怪物異常狀態／暈眩門檻大幅提高",
+      "severity": "caution",
+      "default_enabled": false,
+      "patterns": [
+        "怪物.*(?:異常狀態|暈眩)門檻",
+        "Monster (?:Ailment|Stun) Threshold"
+      ]
+    },
+    {
+      "rule_id": "monster_ele_res",
+      "label": "怪物元素／混沌抗性提高",
+      "severity": "caution",
+      "default_enabled": false,
+      "patterns": [
+        "怪物.*(?:元素|混沌)抗性",
+        "Monsters have.*to (?:Elemental|Chaos) Resistances"
+      ]
+    },
+    {
+      "rule_id": "reduced_cooldown_flask",
+      "label": "玩家冷卻恢復率／藥劑充能降低",
+      "severity": "caution",
+      "default_enabled": false,
+      "patterns": [
+        "(?:冷卻時間恢復率|藥劑充能).*(?:減少|降低|更少)",
+        "(?:減少|降低|更少).*(?:冷卻時間恢復率|藥劑充能)",
+        "less Cooldown Recovery Rate",
+        "reduced Flask Charges gained"
+      ]
+    }
+  ]
+}

@@ -48,7 +48,7 @@ class TestAffixUI(unittest.TestCase):
             try:
                 app.update_idletasks()
                 tab_titles = [app.notebook.tab(t, "text") for t in app.notebook.tabs()]
-                self.assertEqual(tab_titles, ["過濾器管理", "跑章小抄", "詞綴快篩"])
+                self.assertEqual(tab_titles, ["過濾器管理", "跑章小抄", "詞綴快篩", "終局刷圖"])
 
                 res = app.affix_tab.evaluate_text(REAL_ZH_DAGGER, show_popup=True)
                 self.assertIsNotNone(res)

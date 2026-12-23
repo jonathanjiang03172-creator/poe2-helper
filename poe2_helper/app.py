@@ -6,6 +6,7 @@ from tkinter import ttk
 from poe2_helper.config import load_config, save_config
 from poe2_helper.ui.affix_tab import AffixTab
 from poe2_helper.ui.campaign_tab import CampaignTab
+from poe2_helper.ui.endgame_tab import EndgameTab
 from poe2_helper.ui.filter_tab import FilterTab
 from poe2_helper.win32_overlay import HotkeyManager
 
@@ -21,8 +22,8 @@ class Poe2HelperApp(tk.Tk):
         client_log_override: Path | None = None,
     ) -> None:
         super().__init__()
-        self.title("PoE2 輔助工具 — 過濾器 / 跑章小抄 / 詞綴快篩")
-        self.minsize(740, 580)
+        self.title("PoE2 輔助工具 — 過濾器 / 跑章小抄 / 詞綴快篩 / 終局刷圖")
+        self.minsize(780, 640)
         self.resizable(True, True)
 
         self._data_dir = data_dir
@@ -30,6 +31,8 @@ class Poe2HelperApp(tk.Tk):
         self._cache_dir = data_dir / "cache"
         self._progress_path = data_dir / "campaign_progress.json"
         self._affix_settings_path = data_dir / "affix_settings.json"
+        self._waystone_settings_path = data_dir / "waystone_settings.json"
+        self._endgame_stats_path = data_dir / "endgame_stats.json"
         self._cfg = load_config(self._config_path)
         self._hotkey_queue: queue.Queue = queue.Queue()
         self._hotkey_after_id: str | None = None
@@ -58,7 +61,7 @@ class Poe2HelperApp(tk.Tk):
             progress_path=self._progress_path,
             client_log_override=client_log_override,
             on_save_config=self.save_all_config,
-            start_polling=auto_check or (client_log_override is not None),
+            start_polling=False,
         )
         self.notebook.add(self.campaign_tab, text="跑章小抄")
 
@@ -70,6 +73,27 @@ class Poe2HelperApp(tk.Tk):
             start_polling=auto_check,
         )
         self.notebook.add(self.affix_tab, text="詞綴快篩")
+
+        self.endgame_tab = EndgameTab(
+            self.notebook,
+            cfg=self._cfg,
+            waystone_settings_path=self._waystone_settings_path,
+            stats_path=self._endgame_stats_path,
+            on_save_config=self.save_all_config,
+            on_show_waystone_popup=self.affix_tab.show_waystone_popup,
+            on_overlay_refresh=self.campaign_tab.refresh_overlay,
+        )
+        self.notebook.add(self.endgame_tab, text="終局刷圖")
+
+        self.affix_tab.set_waystone_evaluator(self.endgame_tab.evaluate_waystone_item)
+        self.campaign_tab.set_endgame_hooks(
+            on_log_events=self.endgame_tab.handle_log_events,
+            on_direct_zone=self.endgame_tab.handle_direct_zone_event,
+            overlay_provider=self.endgame_tab.build_overlay_payload,
+            on_poll_tick=self.endgame_tab.refresh_stats_ui,
+        )
+        if auto_check or (client_log_override is not None):
+            self.campaign_tab.start_log_polling()
 
         self._hotkeys = HotkeyManager(
             on_toggle_visible=lambda: self._hotkey_queue.put("toggle_visible"),
@@ -101,6 +125,7 @@ class Poe2HelperApp(tk.Tk):
         cfg = filter_cfg if filter_cfg is not None else self.filter_tab.get_current_config()
         cfg = self.campaign_tab.apply_to_config(cfg)
         cfg = self.affix_tab.apply_to_config(cfg)
+        cfg = self.endgame_tab.apply_to_config(cfg)
         save_config(self._config_path, cfg)
 
     def _on_close(self) -> None:
